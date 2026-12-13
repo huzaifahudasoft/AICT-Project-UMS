@@ -166,12 +166,14 @@ export async function revokeAccess(
 
 export async function accountOverview(actor: Principal) {
   const { departmentId, programId } = actor.user;
-  const [department, program, people] = await Promise.all([
+  const [department, program] = await Promise.all([
     departmentId ? repo.departmentName(departmentId) : null,
     programId ? repo.programName(programId) : null,
-    actor.capabilities.includes('users.manage')
-      ? Promise.all(roles.map(async (role) => ({ role, count: await repo.activeCount(role) })))
-      : null,
   ]);
-  return { department: department?.name, program: program?.name, people };
+  return { department: department?.name, program: program?.name };
+}
+
+export function activeUsersByRole(actor: Principal) {
+  requireAdmin(actor);
+  return Promise.all(roles.map(async (role) => ({ role, count: await repo.activeCount(role) })));
 }

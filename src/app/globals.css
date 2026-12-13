@@ -1,34 +1,67 @@
 @import 'tailwindcss' source('../');
 
-@theme {
+@theme inline {
   --breakpoint-wide: 75rem;
   --font-sans: 'Inter Variable', system-ui, sans-serif;
-  --color-canvas: light-dark(#f4f7fb, #0b1220);
-  --color-surface: light-dark(#ffffff, #142033);
-  --color-ink: light-dark(#142b46, #f1f5f9);
-  --color-muted: light-dark(#475569, #b6c4d6);
-  --color-action: light-dark(#006b63, #5eead4);
-  --color-on-action: light-dark(#ffffff, #082f2a);
-  --color-danger: light-dark(#b42318, #fda29b);
-  --color-line: light-dark(#d7e1ea, #35465e);
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
+  --color-danger: var(--danger);
+  --color-line: var(--line);
 }
 
-html[data-theme='system'] {
-  color-scheme: light dark;
-}
-
+html[data-theme='system'],
 html[data-theme='light'] {
+  --canvas: #f4f7fb;
+  --surface: #ffffff;
+  --ink: #142b46;
+  --muted: #475569;
+  --action: #006b63;
+  --on-action: #ffffff;
+  --danger: #b42318;
+  --line: #d7e1ea;
   color-scheme: light;
 }
 
 html[data-theme='dark'] {
+  --canvas: #0b1220;
+  --surface: #142033;
+  --ink: #f1f5f9;
+  --muted: #b6c4d6;
+  --action: #5eead4;
+  --on-action: #082f2a;
+  --danger: #fda29b;
+  --line: #35465e;
   color-scheme: dark;
 }
 
+@media (prefers-color-scheme: dark) {
+  html[data-theme='system'] {
+    --canvas: #0b1220;
+    --surface: #142033;
+    --ink: #f1f5f9;
+    --muted: #b6c4d6;
+    --action: #5eead4;
+    --on-action: #082f2a;
+    --danger: #fda29b;
+    --line: #35465e;
+    color-scheme: dark;
+  }
+}
+
+.term-picker:has(:focus-visible),
 :focus-visible {
-  outline: 3px solid var(--color-action);
+  outline: 3px solid var(--action);
   outline-offset: 2px;
-  box-shadow: 0 0 0 2px var(--color-surface);
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+nav[aria-label='Portal'] :focus-visible {
+  outline-color: #88f6e3;
+  box-shadow: 0 0 0 2px #102a43;
 }
 
 .campus-illustration {
@@ -38,21 +71,40 @@ html[data-theme='dark'] {
 @media print {
   html[data-theme] {
     color-scheme: light;
-    --color-canvas: white;
+    --canvas: white;
+    --surface: white;
+    --ink: #142b46;
+    --muted: #475569;
+    --action: #006b63;
+    --on-action: white;
+    --danger: #b42318;
+    --line: #d7e1ea;
   }
 
   nav,
+  aside,
+  a.text-link,
+  a.primary,
+  a.secondary,
   button,
+  input,
+  select,
+  textarea,
+  summary,
+  dialog,
   .campus-illustration {
-    display: none;
+    display: none !important;
   }
-
   thead {
-    display: table-header-group;
+    display: table-header-group !important;
   }
-
+  tr,
+  .panel {
+    break-inside: avoid;
+  }
   * {
     box-shadow: none !important;
+    text-shadow: none !important;
   }
 }
 
@@ -65,13 +117,13 @@ html[data-theme='dark'] {
     border-color: light-dark(#adbdca, #60758e);
   }
   .control[aria-invalid='true'] {
-    border-color: var(--color-danger);
+    border-color: var(--danger);
   }
   .primary,
   .secondary,
   .danger-button,
   .icon-button {
-    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold disabled:cursor-wait disabled:opacity-60;
+    @apply inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold disabled:cursor-wait disabled:opacity-60;
   }
   .primary {
     @apply bg-action text-on-action hover:bg-action/90;
@@ -86,7 +138,7 @@ html[data-theme='dark'] {
     @apply size-11 shrink-0 p-0 text-muted hover:bg-action/10 hover:text-action;
   }
   .text-link {
-    @apply cursor-pointer text-sm font-semibold text-action underline-offset-4 hover:underline;
+    @apply min-h-11 min-w-11 cursor-pointer text-sm font-semibold text-action underline-offset-4 hover:underline;
   }
   .feedback {
     @apply rounded-lg bg-danger/10 px-4 py-3 text-sm text-danger;
@@ -95,7 +147,37 @@ html[data-theme='dark'] {
     @apply mt-4 flex flex-wrap justify-end gap-3 sm:mt-6;
   }
   .panel {
-    @apply rounded-xl border border-line bg-surface;
+    @apply min-w-0 rounded-xl border border-line bg-surface;
+  }
+  .workspace {
+    @apply grid min-w-0 grid-cols-1 gap-4 wrap-anywhere md:grid-cols-2 wide:grid-cols-12 wide:gap-6;
+  }
+  .kpi {
+    @apply min-w-0 rounded-xl border border-line bg-surface p-4 md:p-5 wide:col-span-3;
+  }
+  .workspace :target {
+    scroll-margin-top: 1rem;
+    border-color: var(--action);
+    outline: 2px solid var(--action);
+    outline-offset: 2px;
+  }
+  .section-head {
+    @apply flex min-h-16 flex-wrap items-center justify-between gap-2 border-b border-line px-5 py-2;
+  }
+  .data-table {
+    @apply w-full text-left text-sm;
+  }
+  .data-table :is(th, td) {
+    @apply border-b border-line px-4 py-3 first:pl-5 last:pr-5;
+  }
+  .data-table thead {
+    @apply bg-canvas/60 text-xs text-muted;
+  }
+  .data-table th {
+    @apply font-semibold;
+  }
+  .data-table tbody tr:last-child :is(td, th) {
+    @apply border-0;
   }
 }
 

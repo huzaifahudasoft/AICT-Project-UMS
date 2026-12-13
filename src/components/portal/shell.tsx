@@ -2,17 +2,34 @@
 
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import {
-  ChevronRight,
+  Bell,
+  BookOpen,
+  CalendarDays,
+  CalendarPlus,
+  ChevronDown,
+  ClipboardCheck,
+  ClipboardList,
+  FilePenLine,
+  GraduationCap,
+  Inbox,
   KeyRound,
+  Landmark,
   LayoutDashboard,
   LogOut,
+  Megaphone,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
+  ReceiptText,
+  School,
   UserRound,
   Users,
+  Wallet,
   X,
+  type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   createContext,
   useContext,
@@ -20,18 +37,29 @@ import {
   useMemo,
   useRef,
   useState,
+  useTransition,
   type ReactNode,
 } from 'react';
 import { Brand } from '@/components/ui/brand';
-import { ThemePicker } from '@/components/ui/theme-picker';
+import { Dialog } from '@/components/ui/dialog';
+import { EmptyState, LoadingSkeleton } from '@/components/ui/feedback';
+import { applyPreference, ThemePicker } from '@/components/ui/theme-picker';
+import { staffGrants, type Role, type StaffGrant } from '@/lib/auth';
 import { api, leave, messageOf, signOut, single, type BrowserSession } from '@/lib/auth/client';
+import type { portalData } from '@/lib/auth/pages';
 import { homes, roleLabels } from '@/modules/auth/policy';
 import { profile, type ProfileDto } from '@/modules/users/dto';
 import { ProfileForm } from './profile';
 
-const Account = createContext<{ auth: BrowserSession; user: ProfileDto; edit: () => void } | null>(
-  null,
-);
+type ShellData = Awaited<ReturnType<typeof portalData>>;
+type AccountContext = {
+  auth: BrowserSession;
+  user: ProfileDto;
+  edit: () => void;
+  info: ShellData['info'];
+  termId: string;
+};
+const Account = createContext<AccountContext | null>(null);
 export function useAccount() {
   const context = useContext(Account);
   if (!context) throw new Error('Portal required.');
@@ -55,37 +83,115 @@ export function Avatar({ name }: { name: string }) {
   );
 }
 
-function Navigation({ close }: { close?: () => void }) {
-  const { user, auth, edit } = useAccount();
-  const path = usePathname();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  const routes = [
-    {
-      href: homes[user.role],
-      title: 'Overview',
-      Icon: LayoutDashboard,
-      capability: 'dashboard.view',
-    },
+export const deskTools = {
+  'registry.read': { title: 'Student registry', Icon: GraduationCap },
+  'calendar.draft': { title: 'Calendar drafts', Icon: CalendarPlus },
+  'finance.draft': { title: 'Fee drafts', Icon: FilePenLine },
+  'finance.post': { title: 'Receipt posting', Icon: ReceiptText },
+  'cases.triage': { title: 'Case triage', Icon: Inbox },
+  'notices.draft': { title: 'Notice drafts', Icon: Megaphone },
+} satisfies Record<StaffGrant, { title: string; Icon: LucideIcon }>;
+
+type Route = { href: string; title: string; Icon: LucideIcon; capability: string };
+const routes: Record<Role, Route[]> = {
+  ADMIN: [
     { href: '/admin/people', title: 'People', Icon: Users, capability: 'users.manage' },
+    { href: '#enrollment', title: 'Enrollment', Icon: BookOpen, capability: 'catalog.manage' },
+    { href: '#fees', title: 'Finance', Icon: Wallet, capability: 'finance.issue' },
+    { href: '#approvals', title: 'Approvals', Icon: ClipboardCheck, capability: 'cases.decide' },
+  ],
+  TEACHER: [
+    {
+      href: '#today',
+      title: 'Today’s classes',
+      Icon: CalendarDays,
+      capability: 'sections.assigned',
+    },
+    {
+      href: '#attendance',
+      title: 'Attendance',
+      Icon: ClipboardList,
+      capability: 'attendance.record',
+    },
+    { href: '#sections', title: 'My sections', Icon: School, capability: 'sections.assigned' },
+    { href: '#results', title: 'Results', Icon: GraduationCap, capability: 'results.publish' },
+  ],
+  STUDENT: [
+    { href: '#enrollment', title: 'Enrollment', Icon: BookOpen, capability: 'enrollment.self' },
+    { href: '#agenda', title: 'Weekly agenda', Icon: CalendarDays, capability: 'enrollment.self' },
+    {
+      href: '#attendance',
+      title: 'Attendance',
+      Icon: ClipboardCheck,
+      capability: 'attendance.self',
+    },
+    { href: '#results', title: 'Results', Icon: GraduationCap, capability: 'results.self' },
+    { href: '#fees', title: 'Fees', Icon: Wallet, capability: 'invoices.self' },
+    { href: '#notices', title: 'Notices', Icon: Megaphone, capability: 'notifications.self' },
+  ],
+  STAFF: staffGrants.map((grant) => ({
+    ...deskTools[grant],
+    href: `?tool=${grant}`,
+    capability: grant,
+  })),
+};
+
+function Navigation({
+  close,
+  toggle,
+  expanded = false,
+}: {
+  close?: () => void;
+  toggle?: () => void;
+  expanded?: boolean;
+}) {
+  const { user, termId } = useAccount();
+  const path = usePathname();
+  const query = useSearchParams();
+  const home = homes[user.role];
+  const term = termId ? `termId=${termId}` : '';
+  const overview = term ? `${home}?${term}` : home;
+  const current =
+    path === '/admin/people'
+      ? path
+      : query.get('view') === 'profile'
+        ? '?view=profile'
+        : query.has('tool')
+          ? `?tool=${query.get('tool') ?? ''}`
+          : home;
+  const compact = toggle && !expanded;
+  const text = compact ? 'md:max-wide:sr-only' : '';
+  const item = `nav-item ${compact ? 'md:max-wide:justify-center md:max-wide:px-0' : ''}`;
+  const links: Route[] = [
+    { href: home, title: 'Overview', Icon: LayoutDashboard, capability: 'dashboard.view' },
+    ...routes[user.role],
   ];
-  async function logout() {
-    setBusy(true);
-    try {
-      await signOut(auth);
-    } catch (error) {
-      setError(messageOf(error));
-      setBusy(false);
-    }
-  }
   return (
     <nav
       aria-label="Portal"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && expanded) toggle?.();
+      }}
       className="flex h-full flex-col overflow-y-auto bg-[#102a43] text-[#d9e6f1]"
     >
-      <div className="flex h-16 shrink-0 items-center justify-between border-b border-white/10 pr-2 pl-5">
-        <Brand compact />
-        {close && (
+      <div
+        className={`flex h-16 shrink-0 items-center justify-between border-b border-white/10 pr-2 pl-5 ${compact ? 'md:max-wide:justify-center md:max-wide:px-0' : ''}`}
+      >
+        <div className={compact ? 'md:max-wide:hidden' : ''}>
+          <Brand compact />
+        </div>
+        {toggle && (
+          <button
+            type="button"
+            className="icon-button text-white hover:text-white wide:hidden"
+            onClick={toggle}
+            aria-expanded={expanded}
+            aria-label={expanded ? 'Collapse sidebar' : 'Expand sidebar'}
+          >
+            {expanded ? <PanelLeftClose size={20} /> : <PanelLeftOpen size={20} />}
+          </button>
+        )}
+        {close && !toggle && (
           <button
             type="button"
             className="icon-button text-white hover:text-white"
@@ -97,79 +203,89 @@ function Navigation({ close }: { close?: () => void }) {
         )}
       </div>
       <div className="flex flex-1 flex-col gap-1 px-3 py-7">
-        <p className="nav-label">{roleLabels[user.role]} portal</p>
-        {routes
-          .filter((route) => user.capabilities.includes(route.capability))
-          .map(({ href, title, Icon }) => (
-            <Link
-              key={href}
-              className="nav-item"
-              href={href}
-              aria-current={path === href ? 'page' : undefined}
-              onClick={() => close?.()}
-            >
-              <Icon size={19} />
-              {title}
-            </Link>
-          ))}
-        <p className="nav-label mt-6 border-t border-white/10 pt-6">Account</p>
-        <button
-          type="button"
-          className="nav-item"
-          onClick={() => {
-            close?.();
-            edit();
-          }}
+        <p className={`nav-label ${text}`}>{roleLabels[user.role]} portal</p>
+        {links
+          .filter((link) => user.capabilities.includes(link.capability))
+          .map(({ href, title, Icon }) => {
+            const target = href.startsWith('#')
+              ? `${overview}${href}`
+              : href.startsWith('?')
+                ? `${home}${href}${term ? `&${term}` : ''}`
+                : href === home
+                  ? overview
+                  : href;
+            return (
+              <Link
+                key={href}
+                href={target}
+                title={title}
+                className={item}
+                aria-current={current === href ? 'page' : undefined}
+                onClick={() => close?.()}
+              >
+                <Icon size={19} />
+                <span className={text}>{title}</span>
+              </Link>
+            );
+          })}
+        <div className="mt-5 mb-2 border-t border-white/10 pt-6">
+          <p className={`nav-label mb-0 ${text}`}>Account</p>
+        </div>
+        <Link
+          href={`${home}?view=profile${term ? `&${term}` : ''}`}
+          className={item}
+          title="My profile"
+          aria-current={current === '?view=profile' ? 'page' : undefined}
+          onClick={() => close?.()}
         >
           <UserRound size={19} />
-          My profile
-        </button>
+          <span className={text}>My profile</span>
+        </Link>
         <Link
-          className="nav-item"
+          className={item}
+          title="Change password"
           href={`/change-password?next=${encodeURIComponent(path)}`}
           onClick={() => close?.()}
         >
           <KeyRound size={19} />
-          Change password
+          <span className={text}>Change password</span>
         </Link>
       </div>
-      <div aria-hidden="true" className="campus-illustration mx-4 h-24 bg-[#6292ae]" />
-      <div className="mx-3 border-t border-white/10 py-4">
-        {error && (
-          <p className="px-3 py-2 text-sm text-[#fda29b]" role="alert">
-            {error}
-          </p>
-        )}
-        <button
-          type="button"
-          className="nav-item w-full"
-          onClick={() => {
-            void logout();
-          }}
-          disabled={busy}
-        >
-          <LogOut size={19} />
-          Sign out
-        </button>
-      </div>
+      <div
+        aria-hidden="true"
+        className={`campus-illustration mx-4 mb-6 h-24 bg-[#6292ae] ${compact ? 'md:max-wide:hidden' : ''}`}
+      />
     </nav>
   );
 }
 
 function Header() {
-  const { user, auth, edit } = useAccount();
+  const { user, auth, info, termId } = useAccount();
   const drawer = useRef<HTMLDialogElement>(null);
   const home = homes[user.role];
-  const path = usePathname();
+  const router = useRouter();
+  const [refreshing, startRefresh] = useTransition();
+  const [inbox, setInbox] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const selected =
+    info.terms.find((t) => t.id === termId) ?? info.terms.find((t) => t.status === 'ACTIVE');
+  async function logout() {
+    setBusy(true);
+    try {
+      await signOut(auth);
+    } catch (error) {
+      setError(messageOf(error));
+      setBusy(false);
+    }
+  }
   return (
-    <header className="flex h-16 items-center justify-between gap-2 border-b border-line bg-surface px-3 sm:px-6 wide:px-8 print:hidden">
-      <div className="flex items-center gap-2 text-sm font-medium">
+    <>
+      <header className="flex h-16 items-center justify-between border-b border-line bg-surface px-2 md:gap-2 md:px-5 lg:gap-4 wide:px-8 print:hidden">
         <button
           type="button"
-          className="icon-button -ml-2 wide:hidden"
-          onClick={() => {
-            drawer.current?.showModal();
-          }}
+          className="icon-button md:hidden"
+          onClick={() => drawer.current?.showModal()}
           aria-label="Open menu"
           aria-haspopup="dialog"
         >
@@ -178,43 +294,147 @@ function Header() {
         <dialog
           aria-label="Menu"
           ref={drawer}
-          className="m-0 h-dvh max-h-none w-[268px] bg-transparent backdrop:bg-[#071c30]/55"
+          className="m-0 h-dvh max-h-none w-[272px] bg-transparent backdrop:bg-[#071c30]/55"
         >
           <Navigation close={() => drawer.current?.close()} />
         </dialog>
-        <Link href={home} className="hidden py-3 text-muted hover:underline sm:block">
-          {roleLabels[user.role]} portal
-        </Link>
-        <ChevronRight size={15} className="hidden text-muted sm:block" />
-        <span aria-current="page">{path === home ? 'Overview' : 'People'}</span>
-      </div>
-      <div className="flex items-center gap-3 sm:gap-5">
-        <ThemePicker initial={user.theme} auth={auth} />
-        <div className="h-7 w-px bg-line" />
+        <div className="flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold md:text-base">
+          <Landmark className="hidden shrink-0 text-action md:block" size={20} aria-hidden />
+          <span title={info.institution} className="line-clamp-2 wrap-anywhere md:truncate">
+            {info.institution}
+          </span>
+        </div>
+        <label className="term-picker relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted md:w-auto md:max-w-44">
+          <CalendarDays size={18} className="pointer-events-none absolute md:left-3" aria-hidden />
+          <select
+            aria-label="Academic term"
+            className="control cursor-pointer appearance-none truncate pl-10 font-medium max-md:opacity-0 md:pr-8"
+            value={selected?.id ?? ''}
+            disabled={!info.terms.length}
+            onChange={(event) => {
+              router.push(`${home}?termId=${event.target.value}`);
+            }}
+          >
+            {!selected && (
+              <option value="" disabled>
+                No active term
+              </option>
+            )}
+            {info.terms.map((term) => (
+              <option key={term.id} value={term.id}>
+                {term.code}
+              </option>
+            ))}
+          </select>
+          <ChevronDown
+            size={16}
+            aria-hidden
+            className="pointer-events-none absolute right-2 hidden md:block"
+          />
+        </label>
+        <ThemePicker initial={user.theme} auth={auth} compact />
         <button
           type="button"
-          onClick={edit}
-          className="flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-3 rounded-lg text-left hover:text-action"
-          aria-label="Edit my profile"
+          className="icon-button relative"
+          aria-haspopup="dialog"
+          aria-label={`Notifications, ${String(info.unreadCount)} unread`}
+          onClick={() => {
+            setInbox(true);
+            startRefresh(() => {
+              router.refresh();
+            });
+          }}
+        >
+          <Bell size={20} />
+          <span
+            className={`absolute top-0 right-0 grid min-h-4 min-w-4 place-items-center rounded-full px-1 text-[10px]/4 ring-2 ring-surface ${info.unreadCount ? 'bg-action text-on-action' : 'bg-canvas text-muted'}`}
+          >
+            {info.unreadCount}
+          </span>
+        </button>
+        <div className="hidden h-7 w-px bg-line md:block" />
+        <Link
+          href={`${home}?view=profile${termId ? `&termId=${termId}` : ''}`}
+          aria-label="View my profile"
+          className="flex min-h-11 min-w-11 items-center justify-center gap-3 rounded-lg hover:text-action"
         >
           <Avatar name={user.fullName} />
-          <span className="hidden max-w-52 text-sm font-semibold md:block">
+          <span className="hidden max-w-48 text-sm font-semibold lg:block">
             <span className="block truncate">{user.fullName}</span>
             <span className="block text-xs font-normal text-muted">{roleLabels[user.role]}</span>
           </span>
+        </Link>
+        <button
+          className="icon-button"
+          title="Sign out"
+          aria-label="Sign out"
+          onClick={() => {
+            void logout();
+          }}
+          disabled={busy}
+        >
+          <LogOut size={19} />
         </button>
-      </div>
-    </header>
+      </header>
+      {error && (
+        <p className="feedback m-4" role="alert">
+          {error}
+        </p>
+      )}
+      {inbox && (
+        <Dialog
+          title="Unread notifications"
+          close={() => {
+            setInbox(false);
+          }}
+          drawer
+        >
+          {refreshing ? (
+            <LoadingSkeleton list />
+          ) : info.messages.length ? (
+            <ul className="divide-y divide-line">
+              {info.messages.map((message) => (
+                <li key={message.id} className="flex items-center gap-3 py-3">
+                  <Bell className="text-action" size={18} />
+                  <div className="min-w-0 text-sm font-medium wrap-anywhere">
+                    {message.title}
+                    <p className="text-xs text-muted">
+                      {new Date(message.createdAt).toLocaleString('en-GB', {
+                        timeZone: 'Asia/Karachi',
+                        dateStyle: 'medium',
+                        timeStyle: 'short',
+                      })}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <EmptyState title="All caught up" icon={Inbox}>
+              New notifications addressed to you will appear here.
+            </EmptyState>
+          )}
+        </Dialog>
+      )}
+    </>
   );
 }
 
-type Props = { initial: ProfileDto; csrfToken: string; expiresAt: number; children: ReactNode };
-export function Portal({ initial, csrfToken, expiresAt, children }: Props) {
+export function PortalShell({
+  initial,
+  info,
+  csrfToken,
+  expiresAt,
+  children,
+}: ShellData & { children: ReactNode }) {
   const [cache] = useState(
     () => new QueryClient({ defaultOptions: { queries: { retry: false } } }),
   );
   const auth = useMemo(() => ({ csrfToken, cache }), [csrfToken, cache]);
   const [editing, setEditing] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const query = useSearchParams();
+  const termId = info.terms.find((t) => t.id === query.get('termId'))?.id ?? '';
   const { data: user } = useQuery(
     {
       queryKey: ['me', initial.id],
@@ -223,7 +443,7 @@ export function Portal({ initial, csrfToken, expiresAt, children }: Props) {
       refetchInterval: 60_000,
       queryFn: async ({ signal }) => {
         const { data } = await api('me', single(profile), { auth, signal });
-        if (data.id !== initial.id || data.mustChangePassword) {
+        if (data.id !== initial.id || data.role !== initial.role || data.mustChangePassword) {
           leave(auth, true);
           return initial;
         }
@@ -232,6 +452,10 @@ export function Portal({ initial, csrfToken, expiresAt, children }: Props) {
     },
     cache,
   );
+  useEffect(() => {
+    if (document.documentElement.dataset.theme !== user.theme.toLowerCase())
+      applyPreference(user.theme);
+  }, [user.theme]);
   useEffect(() => {
     const timer = setTimeout(() => {
       leave(auth, true);
@@ -250,14 +474,28 @@ export function Portal({ initial, csrfToken, expiresAt, children }: Props) {
   };
   return (
     <QueryClientProvider client={cache}>
-      <Account value={{ user, auth, edit }}>
+      <Account value={{ user, auth, info, edit, termId }}>
         <div className="flex min-h-dvh">
-          <aside className="sticky top-0 hidden h-dvh w-[248px] shrink-0 wide:block print:hidden">
-            <Navigation />
+          <aside className="sticky top-0 z-20 hidden h-dvh w-[72px] shrink-0 md:block wide:w-[248px] print:hidden">
+            <div className={expanded ? 'h-full w-[248px] max-wide:shadow-xl' : 'h-full'}>
+              <Navigation
+                expanded={expanded}
+                toggle={() => {
+                  setExpanded(!expanded);
+                }}
+                close={() => {
+                  setExpanded(false);
+                }}
+              />
+            </div>
           </aside>
           <div className="min-w-0 flex-1">
             <Header />
-            <main id="main" className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 wide:p-8">
+            <main
+              id="main"
+              tabIndex={-1}
+              className="mx-auto max-w-[1440px] px-4 py-6 md:px-6 wide:p-8"
+            >
               {children}
             </main>
           </div>

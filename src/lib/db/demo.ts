@@ -327,6 +327,16 @@ async function timetable(add: Add, { day, at }: Calendar, admin: DocumentId) {
       });
     }
   }
+  await add('announcements', 'notice:CS201', {
+    authorId: id(ali),
+    audience: 'OFFERING',
+    targetId: id('CS201'),
+    status: 'PUBLISHED',
+    title: 'Data Structures lab preparation',
+    body: 'Bring your linked list exercise to the next session in C-12. We’ll compare solutions in class.',
+    publishedAt: at(-1),
+    expiresAt: at(7),
+  });
   await add('notifications', 'short-attendance', {
     userId: id('student02'),
     eventKey: 'short-attendance:CS201:5',

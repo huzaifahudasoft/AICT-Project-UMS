@@ -6,8 +6,8 @@ import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { useAccount } from '@/components/portal/shell';
-import { Dialog } from '@/components/ui/dialog';
-import { roles } from '@/lib/auth';
+import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
+import { roles, type Role } from '@/lib/auth';
 import { api, leave, messageOf, RequestError, single } from '@/lib/auth/client';
 import { roleLabels } from '@/modules/auth/policy';
 import {
@@ -46,6 +46,7 @@ const actions = {
 type Action = keyof typeof actions;
 type Props = {
   target: DirectoryEntry | 'new';
+  initialRole: Role;
   options: DirectoryOptions;
   close: () => void;
   done: (message: string) => void;
@@ -55,7 +56,7 @@ const inputFields = ['fullName', 'email', 'rollOrEmpId'] as const;
 const labels = { fullName: 'Full name', email: 'Email', rollOrEmpId: 'Roll / employee ID' };
 const optionalId = (value: string) => value || undefined;
 
-export function UserDialog({ target, options, close, done }: Props) {
+export function UserDialog({ target, initialRole, options, close, done }: Props) {
   const { auth, user } = useAccount();
   const [action, setAction] = useState<Action>();
   const [issued, setIssued] = useState<{ name: string; password: string }>();
@@ -70,7 +71,7 @@ export function UserDialog({ target, options, close, done }: Props) {
   } = useForm({
     resolver: zodResolver(createUser),
     shouldUnregister: true,
-    defaultValues: { role: 'STUDENT' },
+    defaultValues: { role: initialRole },
   });
   const [role, programId] = useWatch({ control, name: ['role', 'programId'] });
   const program = options.programs.find((p) => p.id === programId);
@@ -151,8 +152,25 @@ export function UserDialog({ target, options, close, done }: Props) {
       {errors.root.message}
     </p>
   );
+  if (action && target !== 'new' && !issued)
+    return (
+      <ConfirmDialog
+        title={title}
+        close={close}
+        busy={busy}
+        danger={action === 'suspend'}
+        confirm={() => {
+          void confirm();
+        }}
+      >
+        <h3 className="font-semibold wrap-anywhere">{target.fullName}</h3>
+        <p className="mb-5 text-sm text-muted wrap-anywhere">{target.email}</p>
+        <p className="text-muted">{actions[action].description}</p>
+        {failure}
+      </ConfirmDialog>
+    );
   return (
-    <Dialog title={title} close={close} busy={busy}>
+    <Dialog title={title} close={close} busy={busy} drawer={target !== 'new' && !issued}>
       {issued ? (
         <Temporary {...issued} close={close} />
       ) : target === 'new' ? (
@@ -163,11 +181,11 @@ export function UserDialog({ target, options, close, done }: Props) {
           }}
           noValidate
         >
-          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
+          <div className="grid gap-3 md:grid-cols-2 md:gap-4">
             {inputFields.map((name) => (
               <label
                 key={name}
-                className={`field ${name !== 'rollOrEmpId' ? 'sm:col-span-2' : ''}`}
+                className={`field ${name !== 'rollOrEmpId' ? 'md:col-span-2' : ''}`}
               >
                 {labels[name]}
                 <input
@@ -247,7 +265,7 @@ export function UserDialog({ target, options, close, done }: Props) {
                 </label>
               </>
             ) : (
-              <label className="field sm:col-span-2">
+              <label className="field md:col-span-2">
                 Department{role !== 'STAFF' && ' (optional)'}
                 <select
                   className="control"
@@ -289,48 +307,37 @@ export function UserDialog({ target, options, close, done }: Props) {
             <p className="mt-1 text-sm text-muted">
               {roleLabels[target.role]} · {target.rollOrEmpId}
             </p>
+            <p className="mt-1 text-sm text-muted">
+              {options.departments.find((d) => d.id === target.departmentId)?.name}
+            </p>
+            {target.programId && (
+              <p className="mt-1 text-sm text-muted">
+                {options.programs.find((p) => p.id === target.programId)?.name} · Semester{' '}
+                {target.semesterNo}
+              </p>
+            )}
           </div>
-          {action ? (
-            <>
-              <p className="text-muted">{actions[action].description}</p>
-              {failure}
-              <div className="dialog-actions">
-                {cancel}
+          <div className="grid gap-2">
+            {(
+              ['reset', 'revoke', target.status === 'ACTIVE' ? 'suspend' : 'activate'] as const
+            ).map((key) => {
+              if (key === 'reset' && user.id === target.id) return null;
+              const { Icon, title } = actions[key];
+              return (
                 <button
+                  key={key}
                   type="button"
-                  disabled={busy}
-                  className={action === 'suspend' ? 'danger-button' : 'primary'}
+                  className={`secondary justify-start ${key === 'suspend' ? 'text-danger' : ''}`}
                   onClick={() => {
-                    void confirm();
+                    setAction(key);
                   }}
                 >
-                  {busy ? 'Please wait…' : actions[action].title}
+                  <Icon size={18} />
+                  {title}
                 </button>
-              </div>
-            </>
-          ) : (
-            <div className="grid gap-2">
-              {(
-                ['reset', 'revoke', target.status === 'ACTIVE' ? 'suspend' : 'activate'] as const
-              ).map((key) => {
-                if (key === 'reset' && user.id === target.id) return null;
-                const { Icon, title } = actions[key];
-                return (
-                  <button
-                    key={key}
-                    type="button"
-                    className={`secondary justify-start ${key === 'suspend' ? 'text-danger' : ''}`}
-                    onClick={() => {
-                      setAction(key);
-                    }}
-                  >
-                    <Icon size={18} />
-                    {title}
-                  </button>
-                );
-              })}
-            </div>
-          )}
+              );
+            })}
+          </div>
         </>
       )}
     </Dialog>

@@ -1,7 +1,7 @@
 'use client';
 
 import { Monitor, Moon, Sun } from 'lucide-react';
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { api, single, type BrowserSession } from '@/lib/auth/client';
 import { profile } from '@/modules/users/dto';
 
@@ -22,11 +22,17 @@ export function applyPreference(preference: string) {
 export function ThemePicker({
   initial,
   auth,
+  compact = false,
 }: {
+  compact?: boolean;
   initial: string;
   auth?: BrowserSession | undefined;
 }) {
-  const [theme, setTheme] = useState(initial.toLowerCase());
+  const id = useId();
+  const menu = useRef<HTMLDivElement>(null);
+  const [preference, setTheme] = useState(initial.toLowerCase());
+  const theme = auth?.cache ? initial.toLowerCase() : preference;
+  const Current = themes.find((t) => t.value === theme)?.Icon ?? Monitor;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
   async function choose(value: Theme) {
@@ -45,13 +51,14 @@ export function ThemePicker({
       }
       applyPreference(value);
       setTheme(value);
+      menu.current?.hidePopover();
     } catch {
       setError(true);
     } finally {
       setSaving(false);
     }
   }
-  return (
+  const picker = (
     <div
       role="group"
       aria-label="Color theme"
@@ -84,5 +91,27 @@ export function ThemePicker({
         </span>
       )}
     </div>
+  );
+  if (!compact) return picker;
+  return (
+    <>
+      <div className="hidden md:block">{picker}</div>
+      <button
+        type="button"
+        aria-label="Choose color theme"
+        className="icon-button md:hidden"
+        popoverTarget={id}
+      >
+        <Current size={19} />
+      </button>
+      <div
+        popover="auto"
+        id={id}
+        ref={menu}
+        className="fixed top-16 right-4 bottom-auto left-auto m-0 overflow-visible rounded-xl bg-surface shadow-lg"
+      >
+        {picker}
+      </div>
+    </>
   );
 }

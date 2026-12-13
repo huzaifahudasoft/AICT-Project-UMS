@@ -5,11 +5,13 @@ import type { Role } from './index';
 import { csrfToken, sessionCookie } from './session';
 import { homes } from '@/modules/auth/policy';
 import { resolveSession, scope, type Principal } from '@/modules/auth/service';
+import { portalInfo } from '@/modules/reports/service';
 import { ownProfile } from '@/modules/users/service';
 
-export function portalData(actor: Principal) {
+export async function portalData(actor: Principal) {
   return {
     initial: ownProfile(actor),
+    info: await portalInfo(actor),
     csrfToken: csrfToken(actor.tokenHash),
     expiresAt: actor.expiresAt.getTime(),
   };
