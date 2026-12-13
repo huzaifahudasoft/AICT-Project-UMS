@@ -3,6 +3,7 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   allowedDevOrigins: ['127.0.0.1', '*.e2b.app'],
   poweredByHeader: false,
+  serverExternalPackages: ['mongodb-connection-string-url'],
   devIndicators: false,
 };
 

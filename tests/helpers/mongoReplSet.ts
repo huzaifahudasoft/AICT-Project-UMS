@@ -3,12 +3,12 @@ import { ConnectionString } from 'mongodb-connection-string-url';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import { mongo } from 'mongoose';
 
-export async function startMongoReplSet() {
+export async function startMongoReplSet({ detached = false } = {}) {
   const external = process.env.MONGODB_TEST_URI;
   const server = external
     ? undefined
     : await MongoMemoryReplSet.create({
-        replSet: { count: 1, storageEngine: 'wiredTiger', name: 'rs0' },
+        replSet: { count: 1, storageEngine: 'wiredTiger', name: 'rs0', spawn: { detached } },
       });
   const source = external || server?.getUri();
   if (!source) throw new Error('A transaction-capable test server is required.');

@@ -1,8 +1,8 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
-import bcrypt from 'bcrypt';
 import { Types, type mongo } from 'mongoose';
 import { z } from 'zod';
+import { hashPassword } from '@/lib/auth/password';
 import type { ServerEnv } from '@/lib/config/env';
 import { demoAccounts, seedDemo, type Account } from '@/lib/db/demo';
 import { policyKey } from '@/lib/db/migrations/002_init_counters_and_defaults';
@@ -69,7 +69,7 @@ async function prepareAccounts(env: ServerEnv) {
       passwords[profile.email] = password;
       return {
         ...profile,
-        passwordHash: await bcrypt.hash(password, 12),
+        passwordHash: await hashPassword(password),
         status: 'ACTIVE',
         theme: 'SYSTEM',
         authVersion: 1,

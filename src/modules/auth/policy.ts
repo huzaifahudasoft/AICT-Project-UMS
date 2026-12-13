@@ -1,4 +1,50 @@
-// Server-computed hash only. Check expiry, account status and authVersion before resolving a viewer.
-export type SessionLookup = Readonly<{
-  tokenHash: string;
-}>;
+import type { Role, StaffGrant } from '@/lib/auth';
+
+export const homes = {
+  ADMIN: '/admin',
+  TEACHER: '/teacher',
+  STUDENT: '/student',
+  STAFF: '/staff',
+} as const;
+export const roleLabels = {
+  ADMIN: 'Admin',
+  TEACHER: 'Teacher',
+  STUDENT: 'Student',
+  STAFF: 'Staff',
+} as const;
+
+export function destination(role: Role, next?: string | null) {
+  const home = homes[role];
+  if (!next?.startsWith('/') || next.startsWith('//') || next.includes('\\')) return home;
+  const url = URL.parse(next, 'https://campus.invalid');
+  if (!url || (url.pathname !== home && !(role === 'ADMIN' && url.pathname === '/admin/people')))
+    return home;
+  return url.pathname + url.search;
+}
+
+const tools = {
+  ADMIN: [
+    'users.manage',
+    'grants.manage',
+    'catalog.manage',
+    'calendar.publish',
+    'finance.issue',
+    'cases.decide',
+    'audit.read',
+  ],
+  TEACHER: ['sections.assigned', 'attendance.record', 'marks.enter', 'results.publish'],
+  STUDENT: ['enrollment.self', 'attendance.self', 'results.self', 'invoices.self', 'cases.submit'],
+  STAFF: [],
+} as const;
+
+export function capabilities(role: Role, locked: boolean, grants: readonly StaffGrant[]) {
+  const self = ['profile.self', 'password.change'];
+  if (locked) return self;
+  return [
+    ...self,
+    'dashboard.view',
+    'notifications.self',
+    ...tools[role],
+    ...(role === 'STAFF' ? grants : []),
+  ];
+}

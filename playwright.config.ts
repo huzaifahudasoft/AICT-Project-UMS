@@ -7,6 +7,7 @@ export default defineConfig({
   testDir: './tests/e2e',
   forbidOnly: !!process.env.CI,
   reporter: 'list',
+  expect: { timeout: 12_000 },
   use: {
     baseURL,
     browserName: 'chromium',
@@ -14,7 +15,10 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: {
-    command: 'npm run dev -- --port 3100',
+    command: 'node --import tsx --conditions=react-server tests/helpers/browserServer.ts',
+    env: { APP_ORIGIN: baseURL },
+    wait: { stdout: /Browser fixtures: (?<atlas_browser_dir>[^\r\n]+)[\s\S]*Ready in/ },
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
     url: `${baseURL}/api/v1/health`,
     timeout: 120_000,
   },

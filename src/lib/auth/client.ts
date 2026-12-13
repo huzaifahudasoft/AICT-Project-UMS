@@ -1,0 +1,76 @@
+'use client';
+
+import type { QueryClient } from '@tanstack/react-query';
+import { z } from 'zod';
+
+export type BrowserSession = { csrfToken: string; cache?: QueryClient };
+const failure = z.object({
+  error: z.object({
+    message: z.string(),
+    fields: z.record(z.string(), z.string()).optional(),
+    requestId: z.string(),
+  }),
+});
+export class RequestError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+    readonly fields: Record<string, string> = {},
+  ) {
+    super(message);
+  }
+}
+
+export const single = <T>(data: z.ZodType<T>) => z.object({ data });
+export function messageOf(error: unknown) {
+  return error instanceof RequestError
+    ? error.message
+    : 'Unable to reach Campus Atlas. Please try again.';
+}
+
+export function leave(session: BrowserSession, expired = false) {
+  session.cache?.clear();
+  const next = expired ? `?next=${encodeURIComponent(location.pathname + location.search)}` : '';
+  location.replace(`/login${next}`);
+}
+
+type Options = {
+  method?: 'POST' | 'PATCH' | 'GET';
+  body?: object;
+  auth?: BrowserSession;
+  version?: number;
+  signal?: AbortSignal;
+};
+export async function api<T>(path: string, schema: z.ZodType<T>, options: Options = {}) {
+  const { method = 'GET', auth, body, version, signal } = options;
+  const headers = new Headers({ Accept: 'application/json' });
+  if (body) headers.set('Content-Type', 'application/json');
+  if (auth && method !== 'GET') headers.set('X-CSRF-Token', auth.csrfToken);
+  if (version !== undefined) headers.set('If-Match', `"${String(version)}"`);
+  const response = await fetch(`/api/v1/${path}`, {
+    method,
+    headers,
+    cache: 'no-store',
+    credentials: 'same-origin',
+    ...(signal && { signal }),
+    ...(body && { body: JSON.stringify(body) }),
+  });
+  const json: unknown = response.status === 204 ? undefined : await response.json();
+  if (!response.ok) {
+    if (response.status === 401 && auth) leave(auth, true);
+    const { error } = failure.parse(json);
+    const message =
+      response.status === 429
+        ? `Too many attempts. Try again in ${response.headers.get('retry-after') ?? '60'} seconds.`
+        : response.status >= 500
+          ? `${error.message} Reference: ${error.requestId}`
+          : error.message;
+    throw new RequestError(response.status, message, error.fields);
+  }
+  return schema.parse(json);
+}
+
+export async function signOut(auth: BrowserSession) {
+  await api('auth/logout', z.undefined(), { method: 'POST', auth });
+  leave(auth);
+}

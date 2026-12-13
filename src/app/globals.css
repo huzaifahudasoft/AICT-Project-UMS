@@ -1,6 +1,7 @@
 @import 'tailwindcss' source('../');
 
 @theme {
+  --breakpoint-wide: 75rem;
   --font-sans: 'Inter Variable', system-ui, sans-serif;
   --color-canvas: light-dark(#f4f7fb, #0b1220);
   --color-surface: light-dark(#ffffff, #142033);
@@ -52,5 +53,67 @@ html[data-theme='dark'] {
 
   * {
     box-shadow: none !important;
+  }
+}
+
+@layer components {
+  .field {
+    @apply grid min-w-0 gap-1 text-sm font-medium text-ink sm:gap-2;
+  }
+  .control {
+    @apply min-h-11 w-full min-w-0 rounded-lg border bg-surface px-3 py-2 text-base font-normal text-ink placeholder:text-muted/80 focus:border-action disabled:bg-canvas sm:text-sm;
+    border-color: light-dark(#adbdca, #60758e);
+  }
+  .control[aria-invalid='true'] {
+    border-color: var(--color-danger);
+  }
+  .primary,
+  .secondary,
+  .danger-button,
+  .icon-button {
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold disabled:cursor-wait disabled:opacity-60;
+  }
+  .primary {
+    @apply bg-action text-on-action hover:bg-action/90;
+  }
+  .secondary {
+    @apply border border-line bg-surface text-ink hover:bg-canvas;
+  }
+  .danger-button {
+    @apply bg-danger text-surface hover:bg-danger/90;
+  }
+  .icon-button {
+    @apply size-11 shrink-0 p-0 text-muted hover:bg-action/10 hover:text-action;
+  }
+  .text-link {
+    @apply cursor-pointer text-sm font-semibold text-action underline-offset-4 hover:underline;
+  }
+  .feedback {
+    @apply rounded-lg bg-danger/10 px-4 py-3 text-sm text-danger;
+  }
+  .dialog-actions {
+    @apply mt-4 flex flex-wrap justify-end gap-3 sm:mt-6;
+  }
+  .panel {
+    @apply rounded-xl border border-line bg-surface;
+  }
+}
+
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+
+@layer components {
+  .nav-item {
+    @apply flex min-h-11 cursor-pointer items-center gap-3 rounded-lg px-3.5 text-sm font-medium hover:bg-white/10 hover:text-white aria-[current=page]:bg-[#185263] aria-[current=page]:text-[#88f6e3];
+  }
+  .nav-label {
+    @apply mb-2 px-3.5 text-xs font-semibold tracking-widest text-[#adc6d9] uppercase;
+  }
+  .heading {
+    @apply text-[28px]/9 font-semibold tracking-tight;
+  }
+  .subheading {
+    @apply text-lg font-semibold tracking-tight;
   }
 }

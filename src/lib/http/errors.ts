@@ -1,4 +1,5 @@
 const problems = {
+  BAD_REQUEST: [400, 'Malformed request.'],
   UNAUTHENTICATED: [401, 'Sign in to continue.'],
   FORBIDDEN: [403, 'Access denied.'],
   NOT_FOUND: [404, 'Record not found.'],
