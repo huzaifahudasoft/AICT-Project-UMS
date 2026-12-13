@@ -37,7 +37,7 @@ export function leave(session: BrowserSession, expired = false) {
 }
 
 type Options = {
-  method?: 'POST' | 'PATCH' | 'GET';
+  method?: 'POST' | 'PUT' | 'PATCH' | 'GET';
   body?: object;
   auth?: BrowserSession;
   version?: number;

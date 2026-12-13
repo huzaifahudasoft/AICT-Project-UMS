@@ -21,7 +21,8 @@ export function destination(role: Role, next?: string | null) {
   const adminPage =
     role === 'ADMIN' &&
     ['/admin/people', '/admin/academics', '/admin/settings'].includes(url.pathname);
-  if (url.pathname !== home && !adminPage) return home;
+  const staffPage = role === 'STAFF' && url.pathname === '/staff/registry';
+  if (url.pathname !== home && !adminPage && !staffPage) return home;
   return url.pathname + url.search;
 }
 

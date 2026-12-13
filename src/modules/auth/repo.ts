@@ -47,14 +47,6 @@ export async function lookup(tokenHash: string): Promise<Identity | null> {
   return { user, tokenHash, expiresAt: entry.expiresAt };
 }
 
-export async function grantsFor(user: Account) {
-  if (user.role !== 'STAFF' || !user.departmentId) return [];
-  const row = await models.staffGrants
-    .findOne({ staffId: user._id, departmentId: user.departmentId }, 'grants')
-    .lean();
-  return row?.grants ?? [];
-}
-
 // Coordinate issuance, revocation and the last-Admin check to avoid snapshot write skew.
 export async function lockIdentity(actor: Identity | null, session: ClientSession) {
   await models.locks.updateOne(

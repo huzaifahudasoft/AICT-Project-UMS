@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Check, CircleOff, Copy, KeyRound, MonitorOff, UserCheck } from 'lucide-react';
+import { Check, CircleOff, Copy, KeyRound, MonitorOff, ShieldCheck, UserCheck } from 'lucide-react';
 import { useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
@@ -17,6 +17,7 @@ import {
   type DirectoryEntry,
   type DirectoryOptions,
 } from '@/modules/users/dto';
+import { GrantsDialog } from './grants-dialog';
 
 const actions = {
   suspend: {
@@ -59,6 +60,7 @@ const optionalId = (value: string) => value || undefined;
 
 export function UserDialog({ target, initialRole, initialProgram, options, close, done }: Props) {
   const { auth, user } = useAccount();
+  const [managing, setManaging] = useState(false);
   const [action, setAction] = useState<Action>();
   const [issued, setIssued] = useState<{ name: string; password: string }>();
   const [pending, setPending] = useState(false);
@@ -153,6 +155,17 @@ export function UserDialog({ target, initialRole, initialProgram, options, close
       {errors.root.message}
     </p>
   );
+  if (managing && target !== 'new' && target.role === 'STAFF')
+    return (
+      <GrantsDialog
+        target={target}
+        department={
+          options.departments.find((d) => d.id === target.departmentId)?.name ?? 'Unassigned'
+        }
+        done={done}
+        close={close}
+      />
+    );
   if (action && target !== 'new' && !issued)
     return (
       <ConfirmDialog
@@ -319,6 +332,17 @@ export function UserDialog({ target, initialRole, initialProgram, options, close
             )}
           </div>
           <div className="grid gap-2">
+            {target.role === 'STAFF' && (
+              <button
+                type="button"
+                className="secondary justify-start text-action"
+                onClick={() => {
+                  setManaging(true);
+                }}
+              >
+                <ShieldCheck size={18} /> Manage Grants
+              </button>
+            )}
             {(
               ['reset', 'revoke', target.status === 'ACTIVE' ? 'suspend' : 'activate'] as const
             ).map((key) => {

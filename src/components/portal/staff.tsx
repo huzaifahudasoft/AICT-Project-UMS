@@ -4,7 +4,7 @@ import { useSearchParams } from 'next/navigation';
 import { EmptyState, StatusBadge } from '@/components/ui/feedback';
 import { KpiCard } from '@/components/ui/kpi-card';
 import { WorkList, type View } from './panels';
-import { deskTools, useAccount } from './shell';
+import { deskRoute, deskTools, useAccount } from './shell';
 
 const descriptions = {
   'registry.read': 'Active students',
@@ -88,7 +88,11 @@ export function StaffDashboard({ data }: { data: View<'STAFF'> }) {
             icon={Icon}
             color={i % 2 ? 'blue' : 'teal'}
             value={count}
-            href={`/staff?tool=${grant}${termId ? `&termId=${termId}` : ''}#work`}
+            href={
+              grant === 'registry.read'
+                ? deskRoute(grant)
+                : `${deskRoute(grant)}${termId ? `&termId=${termId}` : ''}#work`
+            }
           >
             {descriptions[grant]}
           </KpiCard>

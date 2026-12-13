@@ -12,7 +12,7 @@ import { sessionData } from '@/modules/auth/dto';
 import { migrate } from '../../scripts/migrate';
 import { startMongoReplSet } from './mongoReplSet';
 
-type Options = { body?: object; method?: string; version?: number };
+type Options = { fresh?: boolean; body?: object; method?: string; version?: number };
 export function demoApi(requestId: string) {
   const origin = 'https://campus.example.test';
   const password = temporaryPassword();
@@ -63,9 +63,9 @@ export function demoApi(requestId: string) {
   return async function request(
     path: string,
     user: string,
-    { body, method = body ? 'POST' : 'GET', version }: Options = {},
+    { body, method = body ? 'POST' : 'GET', version, fresh }: Options = {},
   ) {
-    if (user && !sessions.has(user)) {
+    if (user && (fresh || !sessions.has(user))) {
       const result = await login(
         new Request(`${origin}/api/v1/auth/login`, {
           method: 'POST',

@@ -3,6 +3,7 @@ import type { ClientSession } from 'mongoose';
 import { hashPassword, verifyPassword } from '@/lib/auth/password';
 import { csrfToken, newSession, tokenHash } from '@/lib/auth/session';
 import { AppError } from '@/lib/http/errors';
+import { liveGrants } from '@/modules/staff/repo';
 import type { ChangePassword, SignIn, ViewerDto } from './dto';
 import { capabilities } from './policy';
 import * as repo from './repo';
@@ -23,11 +24,12 @@ export async function resolveSession(token: string | undefined) {
 
 export async function scope(identity: repo.Identity) {
   const { user } = identity;
-  const grants = await repo.grantsFor(user);
+  const staff = await liveGrants(user);
   return {
     ...identity,
+    staff,
     departmentId: user.departmentId?.toString() ?? null,
-    capabilities: capabilities(user.role, user.mustChangePassword, grants),
+    capabilities: capabilities(user.role, user.mustChangePassword, staff?.grants ?? []),
   };
 }
 export type Principal = Awaited<ReturnType<typeof scope>>;

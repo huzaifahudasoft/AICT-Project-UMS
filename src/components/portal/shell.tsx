@@ -93,6 +93,9 @@ export const deskTools = {
   'notices.draft': { title: 'Notice drafts', Icon: Megaphone },
 } satisfies Record<StaffGrant, { title: string; Icon: LucideIcon }>;
 
+export const deskRoute = (grant: StaffGrant) =>
+  grant === 'registry.read' ? '/staff/registry' : `/staff?tool=${grant}`;
+
 type Route = { href: string; title: string; Icon: LucideIcon; capability: string };
 const routes: Record<Role, Route[]> = {
   ADMIN: [
@@ -139,7 +142,7 @@ const routes: Record<Role, Route[]> = {
   ],
   STAFF: staffGrants.map((grant) => ({
     ...deskTools[grant],
-    href: `?tool=${grant}`,
+    href: deskRoute(grant),
     capability: grant,
   })),
 };
@@ -165,7 +168,7 @@ function Navigation({
       : query.get('view') === 'profile'
         ? '?view=profile'
         : query.has('tool')
-          ? `?tool=${query.get('tool') ?? ''}`
+          ? `${home}?tool=${query.get('tool') ?? ''}`
           : home;
   const compact = toggle && !expanded;
   const text = compact ? 'md:max-wide:sr-only' : '';
@@ -217,8 +220,8 @@ function Navigation({
           .map(({ href, title, Icon }) => {
             const target = href.startsWith('#')
               ? `${overview}${href}`
-              : href.startsWith('?')
-                ? `${home}${href}${term ? `&${term}` : ''}`
+              : href.startsWith(`${home}?`) && term
+                ? `${href}&${term}`
                 : href === home
                   ? overview
                   : href;

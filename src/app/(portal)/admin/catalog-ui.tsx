@@ -1,42 +1,9 @@
 'use client';
 
-import { useQuery } from '@tanstack/react-query';
 import { CheckCircle2, X } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
-import { z } from 'zod';
-import { useAccount } from '@/components/portal/shell';
-import { api } from '@/lib/auth/client';
 
-export const pageOf = <T,>(row: z.ZodType<T>) =>
-  z.object({
-    data: row.array(),
-    meta: z.object({
-      page: z.int().positive(),
-      pageSize: z.int().positive(),
-      total: z.int().nonnegative(),
-    }),
-  });
-
-export function useOptions<T>(resource: string, row: z.ZodType<T>, enabled = true) {
-  const { user, auth } = useAccount();
-  return useQuery({
-    queryKey: ['catalog', user.id, user.role, resource, 'options'],
-    enabled,
-    queryFn: async ({ signal }) => {
-      const items: T[] = [];
-      const schema = pageOf(row);
-      const endpoint = resource + (resource.includes('?') ? '&' : '?');
-      for (let page = 1; ; page++) {
-        const { data, meta } = await api(`${endpoint}pageSize=100&page=${String(page)}`, schema, {
-          auth,
-          signal,
-        });
-        items.push(...data);
-        if (meta.page * meta.pageSize >= meta.total) return items;
-      }
-    },
-  });
-}
+export { pageOf, useOptions } from '@/components/portal/options';
 
 export function Field({
   label,
