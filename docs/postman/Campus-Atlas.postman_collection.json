@@ -1,0 +1,34 @@
+{
+  "info": {
+    "name": "Campus Atlas · API v1",
+    "description": "Public liveness check only. Set baseUrl to your own origin, without a trailing slash.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [{ "key": "baseUrl", "value": "http://localhost:3000" }],
+  "item": [
+    {
+      "name": "Health",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/v1/health",
+        "header": [{ "key": "X-Request-Id", "value": "{{$guid}}" }]
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('API is responding and request IDs match', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const response = pm.response.json();",
+              "  pm.expect(response.data).to.eql({status: 'ok', service: 'campus-atlas'});",
+              "  pm.expect(response.meta.requestId).to.eql(pm.response.headers.get('X-Request-Id'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

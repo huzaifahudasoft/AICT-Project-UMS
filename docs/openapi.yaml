@@ -1,0 +1,115 @@
+openapi: 3.1.0
+info:
+  title: Campus Atlas API
+  version: 0.1.0
+  description: Implemented handlers only. The traceability matrix lists planned v1 operations.
+servers:
+  - url: /api/v1
+security:
+  - cookieAuth: []
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Check that the Campus Atlas API process responds
+      description: Public liveness, not database or worker readiness. No query parameters.
+      security: []
+      parameters:
+        - in: header
+          name: X-Request-Id
+          description: Echo a valid opaque ID or generate one if missing or invalid.
+          schema:
+            $ref: '#/components/schemas/RequestId'
+      responses:
+        '200':
+          description: Process is responding
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthEnvelope'
+        '422':
+          description: Unexpected query parameter
+          headers:
+            X-Request-Id:
+              $ref: '#/components/headers/RequestId'
+            Cache-Control:
+              $ref: '#/components/headers/NoStore'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: ums_session
+    csrfToken:
+      type: apiKey
+      in: header
+      name: X-CSRF-Token
+      description: Required with same-origin verification for mutations.
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, format: uuid }
+    IfMatch:
+      name: If-Match
+      in: header
+      required: true
+      schema: { type: string }
+  headers:
+    RequestId:
+      description: The same ID as in the response body.
+      required: true
+      schema:
+        $ref: '#/components/schemas/RequestId'
+    NoStore:
+      required: true
+      schema: { type: string, const: no-store }
+  schemas:
+    RequestId:
+      type: string
+      minLength: 1
+      maxLength: 64
+      pattern: '^[!-~]+$'
+    HealthEnvelope:
+      type: object
+      additionalProperties: false
+      required: [data, meta]
+      properties:
+        data:
+          type: object
+          additionalProperties: false
+          required: [status, service]
+          properties:
+            status: { type: string, const: ok }
+            service: { type: string, const: campus-atlas }
+        meta:
+          type: object
+          additionalProperties: false
+          required: [requestId]
+          properties:
+            requestId:
+              $ref: '#/components/schemas/RequestId'
+    ValidationError:
+      type: object
+      additionalProperties: false
+      required: [error]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message, requestId]
+          properties:
+            code: { type: string, const: VALIDATION_FAILED }
+            message: { type: string }
+            requestId:
+              $ref: '#/components/schemas/RequestId'
