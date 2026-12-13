@@ -25,8 +25,9 @@ export function useOptions<T>(resource: string, row: z.ZodType<T>, enabled = tru
     queryFn: async ({ signal }) => {
       const items: T[] = [];
       const schema = pageOf(row);
+      const endpoint = resource + (resource.includes('?') ? '&' : '?');
       for (let page = 1; ; page++) {
-        const { data, meta } = await api(`${resource}?pageSize=100&page=${String(page)}`, schema, {
+        const { data, meta } = await api(`${endpoint}pageSize=100&page=${String(page)}`, schema, {
           auth,
           signal,
         });

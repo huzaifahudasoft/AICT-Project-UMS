@@ -2,7 +2,7 @@ import 'server-only';
 import type { DocumentId } from '@/lib/db';
 import { models as db } from '@/lib/db/modelRegistry';
 import type { Principal } from '@/modules/auth/service';
-import { visibleTerms } from './policy';
+import { visibleTerms } from '@/modules/terms/policy';
 import type { LedgerRow, OfferingCount } from './schema';
 
 export function terms(actor: Principal) {

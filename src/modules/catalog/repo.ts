@@ -18,7 +18,7 @@ import type {
 import type { readScope } from './policy';
 
 type Scope = NonNullable<ReturnType<typeof readScope>>;
-function literal(value: string) {
+export function literal(value: string) {
   return new RegExp(value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
 }
 function filter({ q }: Paging, { status, departmentId }: Scope, field: string) {
@@ -28,12 +28,12 @@ function filter({ q }: Paging, { status, departmentId }: Scope, field: string) {
     ...(q && { $or: [{ code: literal(q) }, { [field]: literal(q) }] }),
   };
 }
-function options({ page, pageSize, sort }: Paging) {
+export function options({ page, pageSize, sort }: Omit<Paging, 'q'>) {
   const direction = sort.startsWith('-') ? -1 : 1;
   const order: Record<string, 1 | -1> = { [sort.replace(/^-/, '')]: direction, _id: direction };
   return { skip: (page - 1) * pageSize, limit: pageSize, sort: order };
 }
-async function page<T>(find: PromiseLike<T[]>, count: PromiseLike<number>) {
+export async function page<T>(find: PromiseLike<T[]>, count: PromiseLike<number>) {
   const [rows, total] = await Promise.all([find, count]);
   return { rows, total };
 }

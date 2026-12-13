@@ -1,7 +1,15 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { BookOpen, Building2, DoorOpen, GraduationCap, Plus } from 'lucide-react';
+import {
+  BookOpen,
+  Building2,
+  CalendarDays,
+  DoorOpen,
+  GraduationCap,
+  Layers,
+  Plus,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useState } from 'react';
@@ -42,24 +50,26 @@ const sections = {
     Icon: BookOpen,
     description: 'Manage course definitions and check dependencies before archiving.',
   },
+  terms: { title: 'Terms & Windows', Icon: CalendarDays },
+  offerings: { title: 'Offerings', Icon: Layers },
 };
 const list = pageOf(adminRecord);
-function Sections({ current }: { current: Resource }) {
+export function Sections({ current }: { current: keyof typeof sections }) {
   return (
     <nav
       aria-label="Academic catalog"
-      className="grid grid-cols-2 gap-x-2 border-b border-line px-4 pt-1 md:flex md:gap-6 md:pt-2"
+      className="grid grid-cols-2 gap-x-2 border-b border-line px-3 pt-1 md:grid-cols-3 lg:flex lg:gap-4 lg:px-4 lg:pt-2 wide:gap-6"
     >
-      {resources.map((key) => {
+      {([...resources, 'terms', 'offerings'] as const).map((key) => {
         const { title, Icon } = sections[key];
         return (
           <Link
             key={key}
-            href={`/admin/academics${catalogQuery(initialSearch, key)}`}
+            href={key === 'departments' ? '/admin/academics' : `/admin/academics?tab=${key}`}
             aria-current={key === current ? 'page' : undefined}
-            className="flex min-h-12 items-center justify-center gap-2 border-b-2 border-transparent text-sm font-medium text-muted hover:text-ink aria-[current=page]:border-action aria-[current=page]:font-semibold aria-[current=page]:text-action md:px-1"
+            className="flex min-h-12 items-center justify-center gap-1.5 border-b-2 border-transparent text-center text-sm font-medium text-muted max-sm:text-[13px] hover:text-ink aria-[current=page]:border-action aria-[current=page]:font-semibold aria-[current=page]:text-action md:px-1"
           >
-            <Icon size={17} />
+            <Icon size={17} className="shrink-0 max-[350px]:hidden" />
             {title}
           </Link>
         );

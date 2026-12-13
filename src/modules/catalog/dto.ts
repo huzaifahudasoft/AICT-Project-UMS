@@ -70,12 +70,12 @@ export type Department = z.infer<typeof department>;
 export type CourseDto = z.infer<typeof course>;
 export type Counts = z.infer<typeof dependentCounts>;
 
-const positive = z
+export const positive = z
   .string()
   .regex(/^[1-9]\d*$/)
   .transform(Number)
   .pipe(z.int().positive());
-const paging = z.strictObject({
+export const paging = z.strictObject({
   q: z.string().trim().max(100).default(''),
   page: positive.pipe(z.number().max(1_000_000)).default(1),
   pageSize: positive.pipe(z.number().max(100)).default(25),

@@ -56,29 +56,33 @@ export async function grantsFor(user: Account) {
 }
 
 // Coordinate issuance, revocation and the last-Admin check to avoid snapshot write skew.
+export async function lockIdentity(actor: Identity | null, session: ClientSession) {
+  await models.locks.updateOne(
+    { key: 'identity' },
+    { $inc: { serial: 1 } },
+    { upsert: true, session },
+  );
+  if (actor) {
+    const { user, tokenHash } = actor;
+    const current = await models.sessions
+      .exists({
+        tokenHash,
+        userId: user._id,
+        authVersion: user.authVersion,
+        expiresAt: { $gt: mongoose.now() },
+      })
+      .session(session);
+    if (!current || !(await activeAccount(user._id, user.authVersion, session)))
+      throw new AppError('UNAUTHENTICATED');
+  }
+}
+
 export function identityWrite<T>(
   actor: Identity | null,
   write: (session: ClientSession) => Promise<T>,
 ) {
   return withTransaction(async (session) => {
-    await models.locks.updateOne(
-      { key: 'identity' },
-      { $inc: { serial: 1 } },
-      { upsert: true, session },
-    );
-    if (actor) {
-      const { user, tokenHash } = actor;
-      const current = await models.sessions
-        .exists({
-          tokenHash,
-          userId: user._id,
-          authVersion: user.authVersion,
-          expiresAt: { $gt: mongoose.now() },
-        })
-        .session(session);
-      if (!current || !(await activeAccount(user._id, user.authVersion, session)))
-        throw new AppError('UNAUTHENTICATED');
-    }
+    await lockIdentity(actor, session);
     return write(session);
   });
 }

@@ -11,6 +11,7 @@ import {
 import { AppError } from '@/lib/http/errors';
 import { campusToUtc, expandWeeklySlots, parseCampusDate, utcToCampus } from '@/lib/time';
 import type { Principal } from '@/modules/auth/service';
+import { windowStatus } from '@/modules/terms/policy';
 import { accountOverview, activeUsersByRole } from '@/modules/users/service';
 import type { Attendance, DashboardDto, Queue, SessionItem, TermOption } from './dto';
 import { deskGrants, requireDashboard } from './policy';
@@ -259,13 +260,7 @@ async function studies({ user }: Principal, term: Term | undefined, now: Date, t
     );
     return gpa ? roundHalfUp(gpa) : '-';
   }
-  const status = !window
-    ? 'UNSCHEDULED'
-    : term?.status !== 'ACTIVE' || now >= window.closesAt
-      ? 'CLOSED'
-      : now < window.opensAt
-        ? 'UPCOMING'
-        : 'OPEN';
+  const status = window ? windowStatus(term?.status, window, now) : 'UNSCHEDULED';
   return {
     role: 'STUDENT',
     nextClass: events.find((e) => e.item.kind === 'CLASS' && e.start >= now)?.item ?? null,
