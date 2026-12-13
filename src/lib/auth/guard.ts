@@ -70,7 +70,7 @@ export async function readInput<T>(request: Request, schema: z.ZodType<T>) {
 
 function ifMatch(request: Request) {
   const header = request.headers.get('if-match');
-  if (request.method !== 'PATCH' || header === null) return;
+  if (header === null || ['GET', 'HEAD'].includes(request.method)) return;
   const value = header.replace(/^"(\d+)"$/, '$1');
   if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value)))
     throw new AppError('VALIDATION_FAILED');
@@ -98,14 +98,14 @@ export function guard<T>(
     });
 }
 
-const userPath = z.strictObject({ id: objectId });
-export function userAction<T>(
+const recordPath = z.strictObject({ id: objectId });
+export function adminAction<T>(
   schema: z.ZodType<T>,
   run: (context: Context<T>, id: string) => Result,
 ) {
   return (request: Request, context: { params: Promise<{ id: string }> }) =>
     guard('admin', schema, async (auth) => {
-      const { id } = validate(userPath, await context.params);
+      const { id } = validate(recordPath, await context.params);
       return run(auth, id);
     })(request);
 }

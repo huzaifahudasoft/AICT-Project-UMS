@@ -37,3 +37,12 @@ export class AppError extends Error {
     if (fields && status < 500) this.fields = fields;
   }
 }
+
+export class DependencyConflict extends AppError {
+  constructor(
+    message: string,
+    readonly dependentCounts: Readonly<Record<string, number>>,
+  ) {
+    super('CONFLICT', message);
+  }
+}

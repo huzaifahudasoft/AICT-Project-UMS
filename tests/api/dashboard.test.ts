@@ -1,82 +1,15 @@
-import { randomUUID } from 'node:crypto';
 import mongoose, { Types } from 'mongoose';
-import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { expect, it } from 'vitest';
 import { z } from 'zod';
-import { POST as login } from '@/app/api/v1/auth/login/route';
 import { GET } from '@/app/api/v1/dashboard/route';
-import { hashPassword, temporaryPassword } from '@/lib/auth/password';
-import { assertDbReady } from '@/lib/db/connection';
-import { demoAccounts, seedDemo } from '@/lib/db/demo';
 import { models } from '@/lib/db/modelRegistry';
-import { withTransaction } from '@/lib/db/transaction';
 import { utcToCampus } from '@/lib/time';
 import { dashboard } from '@/modules/reports/dto';
-import { migrate } from '../../scripts/migrate';
-import { startMongoReplSet } from '../helpers/mongoReplSet';
+import { demoApi } from '../helpers/demoApi';
 
-const origin = 'https://campus.example.test';
-const password = temporaryPassword();
-let server: Awaited<ReturnType<typeof startMongoReplSet>>;
-const sessions = new Map<string, string>();
-
-beforeAll(async () => {
-  server = await startMongoReplSet();
-  vi.stubEnv('APP_ENV', 'test');
-  vi.stubEnv('APP_ORIGIN', origin);
-  vi.stubEnv('MONGODB_URI', server.database().uri);
-  vi.stubEnv('SESSION_SECRET', randomUUID());
-  vi.stubEnv('DEMO_MODE', 'false');
-  const db = await assertDbReady();
-  await migrate(db);
-  const passwordHash = await hashPassword(password);
-  const admin = new Types.ObjectId();
-  const accounts = [
-    ...demoAccounts(),
-    {
-      _id: admin,
-      role: 'ADMIN',
-      email: 'admin@example.test',
-      fullName: 'Admin',
-      rollOrEmpId: 'ADMIN',
-      mustChangePassword: false,
-    },
-  ];
-  await models.users.insertMany(
-    accounts.map((row) => ({
-      ...row,
-      passwordHash,
-      status: 'ACTIVE',
-      theme: 'SYSTEM',
-      authVersion: 1,
-    })),
-  );
-  const policy = await models.policies.findOne().orFail();
-  await withTransaction((session) => seedDemo(db, session, admin, policy._id));
-}, 180_000);
-
-afterAll(async () => {
-  vi.unstubAllEnvs();
-  await mongoose.disconnect();
-  await server.stop();
-});
-
+const build = demoApi('scoped-dashboard');
 async function request(user = '', query = '') {
-  if (user && !sessions.has(user)) {
-    const result = await login(
-      new Request(`${origin}/api/v1/auth/login`, {
-        method: 'POST',
-        headers: { origin, 'content-type': 'application/json' },
-        body: JSON.stringify({ login: `${user}@example.test`, password }),
-      }),
-    );
-    expect(result.status).toBe(200);
-    sessions.set(user, result.headers.get('set-cookie')?.split(';')[0] ?? '');
-  }
-  return GET(
-    new Request(`${origin}/api/v1/dashboard${query}`, {
-      headers: { cookie: sessions.get(user) ?? '', 'x-request-id': 'scoped-dashboard' },
-    }),
-  );
+  return GET(await build(`dashboard${query}`, user));
 }
 
 async function read(user: string, query = '') {
@@ -272,14 +205,19 @@ it('recomputes short attendance from saved dated evidence and the term policy, n
     expect(await read('student02')).toMatchObject({
       attendance: [{ display: '80.00%', belowThreshold: false }],
     });
-    await models.policies.updateOne(
-      { _id: policy._id },
-      { $set: { threshold: Types.Decimal128.fromString('80.001') } },
-    );
+    const stricter = await models.policies.create({
+      code: 'STRICT',
+      revision: 1,
+      threshold: '80.001',
+      creditCap: policy.creditCap,
+      qaMinimum: policy.qaMinimum,
+      bands: policy.bands,
+    });
+    await models.terms.updateOne({ _id: enrollment.termId }, { $set: { policyId: stricter._id } });
     expect(await read('student02')).toMatchObject({ attendance: [{ belowThreshold: true }] });
   } finally {
     await models.attendance.updateOne({ _id: entry._id }, { $set: { status: 'ABSENT' } });
-    await models.policies.updateOne({ _id: policy._id }, { $set: { threshold: policy.threshold } });
+    await models.terms.updateOne({ _id: enrollment.termId }, { $set: { policyId: policy._id } });
   }
 });
 

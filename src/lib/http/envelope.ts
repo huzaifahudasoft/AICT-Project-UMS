@@ -1,5 +1,5 @@
 import { ZodError } from 'zod';
-import { AppError } from './errors';
+import { AppError, DependencyConflict } from './errors';
 
 function json(body: unknown, requestId: string, status: number): Response {
   return Response.json(body, {
@@ -30,7 +30,8 @@ export function failError(err: unknown, requestId: string): Response {
     err instanceof AppError
       ? err
       : new AppError(err instanceof ZodError ? 'VALIDATION_FAILED' : 'INTERNAL_ERROR');
-  return json({ error: { code, message, fields, requestId } }, requestId, status);
+  const dependentCounts = err instanceof DependencyConflict ? err.dependentCounts : undefined;
+  return json({ error: { code, message, fields, dependentCounts, requestId } }, requestId, status);
 }
 
 export function sanitizeCsvCell(value: string): string {

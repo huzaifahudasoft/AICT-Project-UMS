@@ -47,6 +47,7 @@ type Action = keyof typeof actions;
 type Props = {
   target: DirectoryEntry | 'new';
   initialRole: Role;
+  initialProgram: string;
   options: DirectoryOptions;
   close: () => void;
   done: (message: string) => void;
@@ -56,7 +57,7 @@ const inputFields = ['fullName', 'email', 'rollOrEmpId'] as const;
 const labels = { fullName: 'Full name', email: 'Email', rollOrEmpId: 'Roll / employee ID' };
 const optionalId = (value: string) => value || undefined;
 
-export function UserDialog({ target, initialRole, options, close, done }: Props) {
+export function UserDialog({ target, initialRole, initialProgram, options, close, done }: Props) {
   const { auth, user } = useAccount();
   const [action, setAction] = useState<Action>();
   const [issued, setIssued] = useState<{ name: string; password: string }>();
@@ -71,7 +72,7 @@ export function UserDialog({ target, initialRole, options, close, done }: Props)
   } = useForm({
     resolver: zodResolver(createUser),
     shouldUnregister: true,
-    defaultValues: { role: initialRole },
+    defaultValues: { role: initialRole, ...(initialProgram && { programId: initialProgram }) },
   });
   const [role, programId] = useWatch({ control, name: ['role', 'programId'] });
   const program = options.programs.find((p) => p.id === programId);

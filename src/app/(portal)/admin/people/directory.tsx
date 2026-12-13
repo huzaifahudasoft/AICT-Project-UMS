@@ -49,13 +49,16 @@ export function Directory({
   initial,
   options,
   create,
+  programId,
 }: {
   initial: UserSearch;
   options: DirectoryOptions;
   create: boolean;
+  programId: string;
 }) {
   const { auth, user } = useAccount();
   const [filters, setFilters] = useState(initial);
+  const [program, setProgram] = useState(programId);
   const [target, setTarget] = useState<DirectoryEntry | 'new' | null>(create ? 'new' : null);
   const [notice, setNotice] = useState('');
   const { role, status, departmentId } = filters;
@@ -264,8 +267,10 @@ export function Directory({
         <UserDialog
           target={target}
           initialRole={role ?? 'STUDENT'}
+          initialProgram={program}
           options={options}
           close={() => {
+            setProgram('');
             setTarget(null);
           }}
           done={done}

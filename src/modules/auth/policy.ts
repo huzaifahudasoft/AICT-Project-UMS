@@ -17,8 +17,11 @@ export function destination(role: Role, next?: string | null) {
   const home = homes[role];
   if (!next?.startsWith('/') || next.startsWith('//') || next.includes('\\')) return home;
   const url = URL.parse(next, 'https://campus.invalid');
-  if (!url || (url.pathname !== home && !(role === 'ADMIN' && url.pathname === '/admin/people')))
-    return home;
+  if (!url) return home;
+  const adminPage =
+    role === 'ADMIN' &&
+    ['/admin/people', '/admin/academics', '/admin/settings'].includes(url.pathname);
+  if (url.pathname !== home && !adminPage) return home;
   return url.pathname + url.search;
 }
 

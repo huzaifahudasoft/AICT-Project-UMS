@@ -22,6 +22,7 @@ import {
   PanelLeftOpen,
   ReceiptText,
   School,
+  Settings,
   UserRound,
   Users,
   Wallet,
@@ -96,9 +97,16 @@ type Route = { href: string; title: string; Icon: LucideIcon; capability: string
 const routes: Record<Role, Route[]> = {
   ADMIN: [
     { href: '/admin/people', title: 'People', Icon: Users, capability: 'users.manage' },
+    {
+      href: '/admin/academics',
+      title: 'Academics',
+      Icon: GraduationCap,
+      capability: 'catalog.manage',
+    },
     { href: '#enrollment', title: 'Enrollment', Icon: BookOpen, capability: 'catalog.manage' },
     { href: '#fees', title: 'Finance', Icon: Wallet, capability: 'finance.issue' },
     { href: '#approvals', title: 'Approvals', Icon: ClipboardCheck, capability: 'cases.decide' },
+    { href: '/admin/settings', title: 'Settings', Icon: Settings, capability: 'catalog.manage' },
   ],
   TEACHER: [
     {
@@ -152,7 +160,7 @@ function Navigation({
   const term = termId ? `termId=${termId}` : '';
   const overview = term ? `${home}?${term}` : home;
   const current =
-    path === '/admin/people'
+    path !== home
       ? path
       : query.get('view') === 'profile'
         ? '?view=profile'

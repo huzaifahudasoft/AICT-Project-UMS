@@ -9,18 +9,12 @@ import { policyKey } from '@/lib/db/migrations/002_init_counters_and_defaults';
 import { models } from '@/lib/db/modelRegistry';
 import { insertOnly, OperatorError, runCommand } from '@/lib/db/operations';
 import { withTransaction } from '@/lib/db/transaction';
-import { campusTimeZone } from '@/lib/time';
+import { defaultSettings } from '@/modules/catalog/schema';
 import { migrate, type RenewLease } from './migrate';
 import { verifyData } from './verify';
 
 const accessFile = (env: ServerEnv) =>
   env.APP_ENV === 'test' ? '.secrets/test-access.json' : '.secrets/demo-access.json';
-const settings = {
-  branding: 'Campus Atlas',
-  timezone: campusTimeZone,
-  serviceCategories: ['Academic services', 'Student records', 'Facilities'],
-  contact: { office: 'Student Services' },
-};
 
 function savePrivateAccess(file: string, entries: Record<string, string>) {
   mkdirSync('.secrets', { recursive: true, mode: 0o700 });
@@ -95,7 +89,7 @@ export async function seed(db: mongo.Db, env: ServerEnv, renew: RenewLease) {
       const inserted = await insertOnly(db, session, 'users', { _id: account._id }, account);
       if (account.role === 'ADMIN') created = inserted;
     }
-    for (const [key, value] of Object.entries(settings)) {
+    for (const [key, value] of Object.entries(defaultSettings)) {
       await insertOnly(db, session, 'settings', { key }, { key, value, changedBy: adminId });
     }
     if (env.DEMO_MODE) {

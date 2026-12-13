@@ -15,6 +15,9 @@ export type Column<T> = {
 };
 type Props<T> = {
   title: string;
+  heading?: string;
+  sections?: ReactNode;
+  filterCount?: 1 | 2 | 3;
   description: string;
   breadcrumbs: { href: string; label: string }[];
   primary: ReactNode;
@@ -38,6 +41,9 @@ type Props<T> = {
 
 export function ListPage<T extends { id: string }>({
   title,
+  heading = title,
+  sections,
+  filterCount = 3,
   description,
   breadcrumbs,
   primary,
@@ -63,6 +69,11 @@ export function ListPage<T extends { id: string }>({
   const first = (page - 1) * pageSize;
   const pages = Math.ceil(total / pageSize);
   const plural = title.toLowerCase();
+  const filterGrid = {
+    1: 'md:grid-cols-[1fr_180px]',
+    2: 'md:grid-cols-[minmax(180px,1fr)_minmax(140px,220px)_150px]',
+    3: 'md:grid-cols-3 lg:grid-cols-[minmax(180px,1fr)_140px_190px_150px]',
+  };
   useEffect(() => {
     if (search.trim() === q) return;
     const timer = setTimeout(() => {
@@ -106,18 +117,21 @@ export function ListPage<T extends { id: string }>({
             <ChevronRight size={14} />
           </span>
         ))}
-        <span aria-current="page">{title}</span>
+        <span aria-current="page">{heading}</span>
       </nav>
       <div className="mb-6 grid grid-cols-[1fr_auto] items-center gap-y-1">
-        <h1 className="heading">{title}</h1>
+        <h1 className="heading max-md:text-2xl">{heading}</h1>
         <p className="col-span-2 col-start-1 row-start-2 text-sm text-muted md:col-span-1">
           {description}
         </p>
         <div className="col-start-2 row-start-1 md:row-span-2 md:row-start-1">{primary}</div>
       </div>
       <section className="panel" aria-label={`${title} list`}>
-        <div className="grid items-center gap-3 p-4 md:grid-cols-3 lg:grid-cols-[minmax(180px,1fr)_140px_190px_150px] print:hidden">
-          <div className="relative flex min-w-0 items-center md:col-span-3 lg:col-span-1">
+        {sections}
+        <div className={`grid items-center gap-3 p-4 print:hidden ${filterGrid[filterCount]}`}>
+          <div
+            className={`relative flex min-w-0 items-center ${filterCount === 3 ? 'md:max-lg:col-span-3' : ''}`}
+          >
             <Search className="pointer-events-none absolute left-3 text-muted" size={18} />
             <input
               className="control pl-10"

@@ -8,6 +8,7 @@ const failure = z.object({
   error: z.object({
     message: z.string(),
     fields: z.record(z.string(), z.string()).optional(),
+    dependentCounts: z.record(z.string(), z.int().nonnegative()).optional(),
     requestId: z.string(),
   }),
 });
@@ -16,6 +17,7 @@ export class RequestError extends Error {
     readonly status: number,
     message: string,
     readonly fields: Record<string, string> = {},
+    readonly dependentCounts?: Record<string, number>,
   ) {
     super(message);
   }
@@ -65,7 +67,7 @@ export async function api<T>(path: string, schema: z.ZodType<T>, options: Option
         : response.status >= 500
           ? `${error.message} Reference: ${error.requestId}`
           : error.message;
-    throw new RequestError(response.status, message, error.fields);
+    throw new RequestError(response.status, message, error.fields, error.dependentCounts);
   }
   return schema.parse(json);
 }

@@ -1,18 +1,19 @@
 import { Schema } from 'mongoose';
-import { z } from 'zod';
 import type { DocumentId } from '@/lib/db';
 import {
   baseSchema,
   code,
   decimal,
   integer,
-  isTimeZone,
   items,
   namedIndex,
   oneOf,
+  protectHistory,
   ref,
   text,
 } from '@/lib/db/baseSchema';
+import { campusTimeZone } from '@/lib/time';
+import { settingsInput } from './dto';
 
 const status = oneOf(['ACTIVE', 'ARCHIVED']);
 
@@ -23,7 +24,7 @@ export const programSchema = baseSchema('programs', {
   departmentId: ref('departments'),
   code,
   name: text,
-  totalSemesters: integer(),
+  totalSemesters: integer(1, 16),
   status,
 });
 namedIndex(programSchema, { code: 1 }, { unique: true });
@@ -44,17 +45,18 @@ export const courseSchema = baseSchema('courses', {
   creditHours: integer(1, 12),
   status,
 });
+protectHistory(courseSchema, 'no-delete');
 namedIndex(courseSchema, { code: 1 }, { unique: true });
 namedIndex(courseSchema, { departmentId: 1, status: 1 });
 
-const label = z.string().trim().min(1);
-const settingValues = {
-  branding: label.or(z.record(label, label)),
-  timezone: label.refine(isTimeZone),
-  serviceCategories: z.array(label),
-  contact: z.record(label, label),
-};
+export const defaultSettings = settingsInput.parse({
+  branding: 'Campus Atlas',
+  timezone: campusTimeZone,
+  serviceCategories: ['Academic services', 'Student records', 'Facilities'],
+  contact: { email: '', phone: '', address: '' },
+});
 
+const settingValues = settingsInput.shape;
 export const settingSchema = baseSchema('settings', {
   key: oneOf(['branding', 'timezone', 'serviceCategories', 'contact']),
   value: {
@@ -74,10 +76,11 @@ export const policySchema = baseSchema('policies', {
   code,
   revision: integer(),
   threshold: decimal({ max: 100 }),
-  creditCap: integer(),
-  bands: items({ min: decimal({ max: 100 }), letter: code, points: decimal() }),
+  creditCap: integer(1, 30),
+  bands: items({ min: decimal({ max: 100 }), letter: code, points: decimal({ max: 4 }) }),
   qaMinimum: integer(5),
 });
+protectHistory(policySchema, 'append-only');
 namedIndex(policySchema, { code: 1, revision: 1 }, { unique: true });
 
 export type CourseProjection = Readonly<{
