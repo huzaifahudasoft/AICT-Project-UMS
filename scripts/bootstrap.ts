@@ -1,22 +1,16 @@
-import mongoose from 'mongoose';
-import { assertDbReady } from '@/lib/db/connection';
-import { withTransaction } from '@/lib/db/transaction';
-import { log } from '@/lib/http/logger';
+import type { mongo } from 'mongoose';
+import type { ServerEnv } from '@/lib/config/env';
+import { runCommand } from '@/lib/db/operations';
+import { migrate } from './migrate';
+import { printAccess, seed } from './seed';
+import { verify } from './verify';
 
-const started = Date.now();
-try {
-  const db = await assertDbReady();
-  const migrations = await withTransaction((session) =>
-    db.collection('migrations').countDocuments({}, { session }),
-  );
-  log('info', 'bootstrap.transaction', {
-    outcome: 'ready',
-    migrations,
-    durationMs: Date.now() - started,
+export async function bootstrap(db: mongo.Db, env: ServerEnv) {
+  await migrate(db, async (renew) => {
+    await seed(db, env, renew);
+    await verify(db);
   });
-} catch {
-  log('error', 'bootstrap.transaction', { outcome: 'failed' });
-  process.exitCode = 1;
-} finally {
-  await mongoose.disconnect();
+  printAccess(env);
 }
+
+await runCommand(import.meta, bootstrap);

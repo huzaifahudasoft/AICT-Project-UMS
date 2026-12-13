@@ -1,3 +1,127 @@
-// Future fixtures must be insert-only, deterministic and restricted to local/test (SDD p. 10).
-console.error('db:seed is not implemented in Step 01. No database changes were made.');
-process.exitCode = 1;
+import { randomBytes, randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import bcrypt from 'bcrypt';
+import { Types, type mongo } from 'mongoose';
+import { z } from 'zod';
+import type { ServerEnv } from '@/lib/config/env';
+import { demoAccounts, seedDemo, type Account } from '@/lib/db/demo';
+import { policyKey } from '@/lib/db/migrations/002_init_counters_and_defaults';
+import { models } from '@/lib/db/modelRegistry';
+import { insertOnly, OperatorError, runCommand } from '@/lib/db/operations';
+import { withTransaction } from '@/lib/db/transaction';
+import { campusTimeZone } from '@/lib/time';
+import { migrate, type RenewLease } from './migrate';
+import { verifyData } from './verify';
+
+const accessFile = (env: ServerEnv) =>
+  env.APP_ENV === 'test' ? '.secrets/test-access.json' : '.secrets/demo-access.json';
+const settings = {
+  branding: 'Campus Atlas',
+  timezone: campusTimeZone,
+  serviceCategories: ['Academic services', 'Student records', 'Facilities'],
+  contact: { office: 'Student Services' },
+};
+
+function savePrivateAccess(file: string, entries: Record<string, string>) {
+  mkdirSync('.secrets', { recursive: true, mode: 0o700 });
+  const temp = `${file}.${randomUUID()}`;
+  writeFileSync(temp, JSON.stringify(entries, null, 2), {
+    flag: 'wx',
+    mode: 0o600,
+  });
+  renameSync(temp, file);
+}
+
+async function prepareAccounts(env: ServerEnv) {
+  const currentAdmin = await models.users
+    .findOne({ role: 'ADMIN' }, '_id')
+    .sort({ createdAt: 1 })
+    .lean();
+  const adminId = currentAdmin?._id ?? new Types.ObjectId();
+  const candidates: Account[] = env.DEMO_MODE ? demoAccounts() : [];
+  const email = env.APP_ENV === 'production' ? env.BOOTSTRAP_ADMIN_EMAIL : 'admin@example.test';
+  if (!email) throw new OperatorError('Configure the initial administrator email.');
+  if (!currentAdmin) {
+    candidates.push({
+      _id: adminId,
+      email,
+      role: 'ADMIN',
+      fullName: 'Campus Administrator',
+      rollOrEmpId: 'ADMIN-001',
+      mustChangePassword: !env.DEMO_MODE,
+    });
+  }
+  const found = await models.users.distinct('_id', {
+    _id: { $in: candidates.map(({ _id }) => _id) },
+  });
+  const existing = new Set(found.map(String));
+  const missing = candidates.filter((user) => !existing.has(String(user._id)));
+  // A local retry after an interrupted transaction reuses the private first-boot secrets.
+  const file = env.APP_ENV !== 'production' && missing.length ? accessFile(env) : undefined;
+  const passwords: Record<string, string> =
+    file && existsSync(file)
+      ? z.record(z.email(), z.base64url().length(32)).parse(JSON.parse(readFileSync(file, 'utf8')))
+      : {};
+  const previousCount = Object.keys(passwords).length;
+  const accounts = await Promise.all(
+    missing.map(async (profile) => {
+      const password = passwords[profile.email] ?? randomBytes(24).toString('base64url');
+      passwords[profile.email] = password;
+      return {
+        ...profile,
+        passwordHash: await bcrypt.hash(password, 12),
+        status: 'ACTIVE',
+        theme: 'SYSTEM',
+        authVersion: 1,
+      };
+    }),
+  );
+  if (file && Object.keys(passwords).length > previousCount) savePrivateAccess(file, passwords);
+  return {
+    accounts,
+    adminId,
+    initialSecret: env.APP_ENV === 'production' ? passwords[email] : undefined,
+  };
+}
+
+export async function seed(db: mongo.Db, env: ServerEnv, renew: RenewLease) {
+  if (env.DEMO_MODE && env.APP_ENV === 'production')
+    throw new OperatorError('Demo data is disabled in production.');
+  const { accounts, adminId, initialSecret } = await prepareAccounts(env);
+  const createdAdmin = await withTransaction(async (session) => {
+    await renew(session);
+    let created = false;
+    for (const account of accounts) {
+      const inserted = await insertOnly(db, session, 'users', { _id: account._id }, account);
+      if (account.role === 'ADMIN') created = inserted;
+    }
+    for (const [key, value] of Object.entries(settings)) {
+      await insertOnly(db, session, 'settings', { key }, { key, value, changedBy: adminId });
+    }
+    if (env.DEMO_MODE) {
+      const policy = await models.policies.findOne(policyKey, '_id', { session }).lean().orFail();
+      await seedDemo(db, session, adminId, policy._id);
+    }
+    await verifyData(db, session);
+    return created;
+  });
+  if (createdAdmin && initialSecret)
+    process.stdout.write(`Initial Admin one-time password: ${initialSecret}\n`);
+}
+
+export function printAccess(env: ServerEnv) {
+  console.log(`Campus Atlas: ${env.APP_ORIGIN}`);
+  if (env.APP_ENV === 'production') return;
+  const file = accessFile(env);
+  console.log(
+    existsSync(file)
+      ? `Private sign-in instructions: open ${file} on the private volume (docker compose exec web cat /app/${file}). Do not share this file.`
+      : 'Credentials were not reset. Recover the private volume or contact the administrator.',
+  );
+}
+
+await runCommand(import.meta, async (db, env) => {
+  if (!env.DEMO_MODE) throw new OperatorError('db:seed requires DEMO_MODE=true in local or test.');
+  await migrate(db, (renew) => seed(db, env, renew));
+  printAccess(env);
+});

@@ -49,7 +49,7 @@ namedIndex(courseSchema, { departmentId: 1, status: 1 });
 
 const label = z.string().trim().min(1);
 const settingValues = {
-  branding: z.record(label, label),
+  branding: label.or(z.record(label, label)),
   timezone: label.refine(isTimeZone),
   serviceCategories: z.array(label),
   contact: z.record(label, label),
