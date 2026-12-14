@@ -21,6 +21,7 @@ import { EmptyState, StatusBadge } from '@/components/ui/feedback';
 import { KpiCard } from '@/components/ui/kpi-card';
 import { RecordPage } from '@/components/ui/record-page';
 import type { Attendance, SessionItem } from '@/modules/reports/dto';
+import { RosterButton } from './enrollment/roster';
 import { pkr, type View } from './panels';
 
 function clock(min: number) {
@@ -235,6 +236,9 @@ export function TeacherDashboard({ data }: { data: View<'TEACHER'> }) {
                     style={{ width: `${String((100 * row.occupied) / row.capacity)}%` }}
                   />
                 </div>
+                <div className="mt-2 -mb-2">
+                  <RosterButton row={row} />
+                </div>
               </article>
             ))}
           </div>
@@ -375,6 +379,7 @@ export function StudentDashboard({ data }: { data: Student }) {
       <KpiCard
         title="Credit load"
         id="enrollment"
+        href={data.term ? `/student/enrollment?termId=${data.term.id}` : '/student/enrollment'}
         icon={BookOpen}
         value={`${String(data.creditLoad)} / ${data.creditCap === null ? '-' : String(data.creditCap)}`}
       >

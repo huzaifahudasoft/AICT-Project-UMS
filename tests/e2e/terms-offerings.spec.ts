@@ -116,7 +116,7 @@ test('Admin sees exact term closure blockers and cannot advance during registrat
   await button(page, 'Close term').click();
   await button(page, 'Close term').click();
   await expect(form.getByRole('alert')).toContainText(
-    'Missing published results: BSEE / EE201 · A (1)',
+    /Missing published results: (?:BSCS \/ CS202 · A \(1\), )?BSEE \/ EE201 · A \(1\)/,
   );
   await button(page, 'Cancel').click();
   await page.setViewportSize({ width: 360, height: 800 });

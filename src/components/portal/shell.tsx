@@ -145,7 +145,12 @@ const routes: Record<Role, Route[]> = {
     { href: '#results', title: 'Results', Icon: GraduationCap, capability: 'results.publish' },
   ],
   STUDENT: [
-    { href: '#enrollment', title: 'Enrollment', Icon: BookOpen, capability: 'enrollment.self' },
+    {
+      href: '/student/enrollment',
+      title: 'Enrollment',
+      Icon: BookOpen,
+      capability: 'enrollment.self',
+    },
     { href: '#agenda', title: 'Weekly agenda', Icon: CalendarDays, capability: 'enrollment.self' },
     {
       href: '/student/calendar',
@@ -252,7 +257,10 @@ function Navigation({
             const target = href.startsWith('#')
               ? `${overview}${href}`
               : term &&
-                  (href.startsWith(`${home}?`) || href === home || href === `${home}/calendar`)
+                  (href.startsWith(`${home}?`) ||
+                    href === home ||
+                    href === `${home}/calendar` ||
+                    href === '/student/enrollment')
                 ? `${href}${href.includes('?') ? '&' : '?'}${term}`
                 : href;
             return (
@@ -350,11 +358,12 @@ function Header() {
           <CalendarDays size={18} className="pointer-events-none absolute md:left-3" aria-hidden />
           <select
             aria-label="Academic term"
-            className="control cursor-pointer appearance-none truncate pl-10 font-medium max-md:opacity-0 md:pr-8"
+            className="control cursor-pointer appearance-none truncate pl-10 font-medium max-md:px-0 max-md:opacity-0 md:pr-8"
             value={selected?.id ?? ''}
             disabled={!info.terms.length}
             onChange={(event) => {
-              const destination = path === `${home}/calendar` ? path : home;
+              const destination =
+                path === `${home}/calendar` || path === '/student/enrollment' ? path : home;
               router.push(`${destination}?termId=${event.target.value}`);
             }}
           >

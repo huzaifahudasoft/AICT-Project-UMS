@@ -5,6 +5,7 @@ import { Pencil, Send } from 'lucide-react';
 import { useState, type ChangeEvent } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import type { z } from 'zod';
+import { Roster } from '@/components/portal/enrollment/roster';
 import { useAccount } from '@/components/portal/shell';
 import { Dialog } from '@/components/ui/dialog';
 import { ListPage } from '@/components/ui/list-page';
@@ -265,6 +266,11 @@ function Details({ row, actions, choices }: Props & { row: OfferingDto }) {
         title={name}
         subtitle={title}
         status={<State value={row.status} />}
+        tabs={
+          row.status === 'DRAFT'
+            ? []
+            : [{ label: 'Roster', content: <Roster offeringId={row.id} /> }]
+        }
         overview={
           <>
             <dl className="mb-4 grid grid-cols-2 gap-4 rounded-xl bg-canvas p-4 text-sm">

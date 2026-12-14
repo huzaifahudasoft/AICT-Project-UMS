@@ -43,6 +43,7 @@ type Options = {
   body?: object;
   auth?: BrowserSession;
   version?: number;
+  idempotencyKey?: string;
   signal?: AbortSignal;
 };
 export async function api<T>(path: string, schema: z.ZodType<T>, options: Options = {}) {
@@ -50,6 +51,7 @@ export async function api<T>(path: string, schema: z.ZodType<T>, options: Option
   const headers = new Headers({ Accept: 'application/json' });
   if (body) headers.set('Content-Type', 'application/json');
   if (auth && method !== 'GET') headers.set('X-CSRF-Token', auth.csrfToken);
+  if (options.idempotencyKey) headers.set('Idempotency-Key', options.idempotencyKey);
   if (version !== undefined) headers.set('If-Match', `"${String(version)}"`);
   const response = await fetch(`/api/v1/${path}`, {
     method,

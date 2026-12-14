@@ -64,8 +64,9 @@ export async function lockIdentity(actor: Identity | null, session: ClientSessio
         expiresAt: { $gt: mongoose.now() },
       })
       .session(session);
-    if (!current || !(await activeAccount(user._id, user.authVersion, session)))
-      throw new AppError('UNAUTHENTICATED');
+    const account = current && (await activeAccount(user._id, user.authVersion, session));
+    if (!account) throw new AppError('UNAUTHENTICATED');
+    return account;
   }
 }
 

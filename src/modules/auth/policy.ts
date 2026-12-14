@@ -22,7 +22,14 @@ export function destination(role: Role, next?: string | null) {
     role === 'ADMIN' &&
     ['/admin/people', '/admin/academics', '/admin/settings'].includes(url.pathname);
   const staffPage = role === 'STAFF' && url.pathname === '/staff/registry';
-  if (url.pathname !== home && url.pathname !== `${home}/calendar` && !adminPage && !staffPage)
+  const studentPage = role === 'STUDENT' && url.pathname === '/student/enrollment';
+  if (
+    url.pathname !== home &&
+    url.pathname !== `${home}/calendar` &&
+    !adminPage &&
+    !staffPage &&
+    !studentPage
+  )
     return home;
   return url.pathname + url.search;
 }

@@ -18,6 +18,7 @@ import { useState, type ReactNode } from 'react';
 import { EmptyState, StatusBadge } from '@/components/ui/feedback';
 import { KpiCard } from '@/components/ui/kpi-card';
 import { roleLabels } from '@/modules/auth/policy';
+import { RosterButton } from './enrollment/roster';
 import { pkr, WorkList, type View } from './panels';
 
 const createOptions = [
@@ -70,7 +71,7 @@ function Chart({
   title: string;
   id: string;
   children: ReactNode;
-  table: ReactNode;
+  table: ReactNode | ((visible: boolean) => ReactNode);
 }) {
   const [showTable, setShowTable] = useState(false);
   return (
@@ -99,13 +100,13 @@ function Chart({
         </button>
       </div>
       {!showTable && (
-        <div aria-hidden="true" className="print:hidden">
+        <div aria-hidden={id !== 'enrollment'} className="print:hidden">
           {children}
         </div>
       )}
       <div className={showTable ? '' : 'sr-only print:not-sr-only'}>
         <table className="data-table" aria-label={title}>
-          {table}
+          {typeof table === 'function' ? table(showTable) : table}
         </table>
       </div>
     </section>
@@ -118,7 +119,7 @@ function Enrollment({ rows }: { rows: Admin['enrollment'] }) {
     <Chart
       title="Enrollment by section"
       id="enrollment"
-      table={
+      table={(visible) => (
         <>
           <thead>
             <tr>
@@ -134,25 +135,33 @@ function Enrollment({ rows }: { rows: Admin['enrollment'] }) {
                   {row.code} · {row.section} · {row.title}
                 </th>
                 <td>{row.enrolled}</td>
-                <td>{row.capacity}</td>
+                <td>
+                  {row.capacity}
+                  {visible && (
+                    <div>
+                      <RosterButton row={row} compact />
+                    </div>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>
         </>
-      }
+      )}
     >
       {rows.length ? (
         <div className="grid gap-5 p-5">
           {rows.map((row) => (
             <div key={row.id}>
-              <div className="mb-2 flex items-baseline justify-between gap-4 text-sm">
+              <div className="mb-1 flex flex-wrap items-center gap-x-3 text-sm">
                 <span className="font-semibold">
                   {row.code} · {row.section}{' '}
                   <span className="ml-1 font-normal text-muted">{row.title}</span>
                 </span>
-                <span className="shrink-0 text-muted">
+                <span className="ml-auto shrink-0 text-muted">
                   <strong className="text-ink">{row.enrolled}</strong> / {row.capacity}
                 </span>
+                <RosterButton row={row} compact />
               </div>
               <div className="h-2.5 rounded-full bg-line/75">
                 <div
