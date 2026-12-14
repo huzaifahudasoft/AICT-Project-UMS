@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { z } from 'zod';
-import { api } from '@/lib/auth/client';
+import { api, type BrowserSession } from '@/lib/auth/client';
 import { useAccount } from './shell';
 
 export const pageOf = <T>(row: z.ZodType<T>) =>
@@ -15,23 +15,30 @@ export const pageOf = <T>(row: z.ZodType<T>) =>
     }),
   });
 
+export async function allPages<T>(
+  resource: string,
+  row: z.ZodType<T>,
+  auth: BrowserSession,
+  signal: AbortSignal,
+) {
+  const items: T[] = [];
+  const schema = pageOf(row);
+  const endpoint = resource + (resource.includes('?') ? '&' : '?');
+  for (let page = 1; ; page++) {
+    const { data, meta } = await api(`${endpoint}pageSize=100&page=${String(page)}`, schema, {
+      auth,
+      signal,
+    });
+    items.push(...data);
+    if (meta.page * meta.pageSize >= meta.total) return items;
+  }
+}
+
 export function useOptions<T>(resource: string, row: z.ZodType<T>, enabled = true) {
   const { user, auth } = useAccount();
   return useQuery({
     queryKey: ['catalog', user.id, user.role, resource, 'options', user.departmentId],
     enabled,
-    queryFn: async ({ signal }) => {
-      const items: T[] = [];
-      const schema = pageOf(row);
-      const endpoint = resource + (resource.includes('?') ? '&' : '?');
-      for (let page = 1; ; page++) {
-        const { data, meta } = await api(`${endpoint}pageSize=100&page=${String(page)}`, schema, {
-          auth,
-          signal,
-        });
-        items.push(...data);
-        if (meta.page * meta.pageSize >= meta.total) return items;
-      }
-    },
+    queryFn: ({ signal }) => allPages(resource, row, auth, signal),
   });
 }

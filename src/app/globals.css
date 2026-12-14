@@ -102,6 +102,10 @@ nav[aria-label='Portal'] :focus-visible {
   .panel {
     break-inside: avoid;
   }
+  .panel:has(.datesheet) {
+    break-inside: auto;
+    border: 0;
+  }
   * {
     box-shadow: none !important;
     text-shadow: none !important;
@@ -197,5 +201,56 @@ body:has(dialog[open]) {
   }
   .subheading {
     @apply text-lg font-semibold tracking-tight;
+  }
+}
+
+@container (width < 8rem) {
+  .week-slot {
+    padding-inline: 3px;
+    font-size: 11px;
+    letter-spacing: -0.01em;
+  }
+  .week-slot .slot-badge {
+    padding-inline: 2px;
+    gap: 2px;
+    font-size: 10px;
+  }
+  .week-slot .slot-badge svg {
+    width: 11px;
+  }
+  .week-slot .text-link {
+    font-size: 12px;
+  }
+}
+
+@media (width < 64rem), print {
+  .datesheet :is(th, td) {
+    padding-inline: 0.5rem;
+    font-size: 0.8125rem;
+  }
+}
+
+@media screen and (width < 48rem) {
+  .datesheet,
+  .datesheet tbody {
+    display: block;
+  }
+  .datesheet thead {
+    @apply sr-only;
+  }
+  .datesheet tbody tr {
+    @apply grid grid-cols-[1fr_auto] items-center gap-2 border-b border-line p-4 last:border-0;
+  }
+  .datesheet :is(th, td) {
+    border: 0;
+    padding: 0;
+  }
+  .datesheet th[scope='row'],
+  .datesheet td:nth-child(5),
+  .datesheet td:nth-child(7) {
+    grid-column: 1 / -1;
+  }
+  .datesheet td:nth-child(6) {
+    grid-area: 1 / 2;
   }
 }

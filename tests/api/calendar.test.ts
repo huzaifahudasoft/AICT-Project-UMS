@@ -9,7 +9,7 @@ import { POST as replace } from '@/app/api/v1/calendar/slots/[id]/replace/route'
 import { POST as cancel } from '@/app/api/v1/calendar/slots/[id]/cancel/route';
 import { models as db } from '@/lib/db/modelRegistry';
 import { campusToUtc, isoWeekday, parseCampusDate, utcToCampus } from '@/lib/time';
-import { calendarEntry, slot } from '@/modules/calendar/dto';
+import { calendarEntry, slot, timetableEntry } from '@/modules/calendar/dto';
 import * as repo from '@/modules/calendar/repo';
 import { demoApi } from '../helpers/demoApi';
 
@@ -502,6 +502,36 @@ it('clips expanded occurrences inclusively, filters before paging and only expos
   expect((await list(details, 'student10')).meta.total).toBe(3);
   expect((await list(details, 'student11')).data).toEqual([]);
   expect((await list(`termId=${String(f.cs.termId)}`, 'student10')).data).toEqual([]);
+});
+
+it('labels only scoped slots, without granting access to unrelated course or room records', async () => {
+  const { a, b, c, termId } = await fixture();
+  await enroll(a);
+  const live = await release(weekly(a));
+  await draft(weekly(b, 660, f.other));
+  await release(weekly(c, 720, f.other));
+  const query = `termId=${termId}&include=labels`;
+  async function labeled(user: string) {
+    const { data } = z
+      .object({ data: timetableEntry.array() })
+      .parse(await result(get(query, user)));
+    return data;
+  }
+  const own = await labeled('student01');
+  expect(own).toMatchObject([
+    {
+      ...live,
+      courseCode: 'CS201',
+      courseTitle: 'Data Structures',
+      section: 'A',
+      roomCode: 'C-12',
+    },
+  ]);
+  expect(await labeled('teacher.ali')).toEqual(own);
+  expect((await labeled(staff)).map((e) => e.courseCode)).toEqual(['CS201', 'CS202']);
+  expect((await labeled('admin')).map((e) => e.courseCode)).toEqual(['CS201', 'CS202', 'EE201']);
+  await problem(get(query, 'staff.finance'), 403, 'FORBIDDEN');
+  await problem(get(`termId=${termId}&include=rosters`), 422, 'VALIDATION_FAILED');
 });
 
 it('serializes concurrent overlapping publications under the same term lock', async () => {

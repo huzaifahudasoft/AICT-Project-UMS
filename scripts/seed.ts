@@ -4,7 +4,7 @@ import { Types, type mongo } from 'mongoose';
 import { z } from 'zod';
 import { hashPassword } from '@/lib/auth/password';
 import type { ServerEnv } from '@/lib/config/env';
-import { demoAccounts, seedDemo, type Account } from '@/lib/db/demo';
+import { demoAccounts, demoPassword, seedDemo, type Account } from '@/lib/db/demo';
 import { policyKey } from '@/lib/db/migrations/002_init_counters_and_defaults';
 import { models } from '@/lib/db/modelRegistry';
 import { insertOnly, OperatorError, runCommand } from '@/lib/db/operations';
@@ -50,16 +50,15 @@ async function prepareAccounts(env: ServerEnv) {
   });
   const existing = new Set(found.map(String));
   const missing = candidates.filter((user) => !existing.has(String(user._id)));
-  // A local retry after an interrupted transaction reuses the private first-boot secrets.
   const file = env.APP_ENV !== 'production' && missing.length ? accessFile(env) : undefined;
   const passwords: Record<string, string> =
     file && existsSync(file)
-      ? z.record(z.email(), z.base64url().length(32)).parse(JSON.parse(readFileSync(file, 'utf8')))
+      ? z.record(z.email(), z.string().min(1)).parse(JSON.parse(readFileSync(file, 'utf8')))
       : {};
-  const previousCount = Object.keys(passwords).length;
+  const initialPassword = demoPassword(env);
   const accounts = await Promise.all(
     missing.map(async (profile) => {
-      const password = passwords[profile.email] ?? randomBytes(24).toString('base64url');
+      const password = initialPassword ?? randomBytes(24).toString('base64url');
       passwords[profile.email] = password;
       return {
         ...profile,
@@ -70,7 +69,7 @@ async function prepareAccounts(env: ServerEnv) {
       };
     }),
   );
-  if (file && Object.keys(passwords).length > previousCount) savePrivateAccess(file, passwords);
+  if (file) savePrivateAccess(file, passwords);
   return {
     accounts,
     adminId,

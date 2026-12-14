@@ -96,7 +96,31 @@ export async function listCalendar(actor: Principal, query: CalendarSearch) {
       (key(a).localeCompare(key(b)) || a.startMin - b.startMin || a.id.localeCompare(b.id)),
   );
   const start = (page - 1) * pageSize;
-  return { data: entries.slice(start, start + pageSize), total: entries.length };
+  const data = entries.slice(start, start + pageSize);
+  const total = entries.length;
+  if (!query.include || !data.length) return { data, total };
+  const visible = data.map((row) => {
+    const section = sections.get(row.offeringId);
+    if (!section) throw new AppError('INTERNAL_ERROR');
+    return { row, section };
+  });
+  const { courses, rooms } = await repo.labels(
+    visible.map(({ section }) => section.courseId),
+    data.map((row) => row.roomId),
+  );
+  return {
+    total,
+    data: visible.map(({ row, section }) => {
+      const course = courses.get(String(section.courseId));
+      return {
+        ...row,
+        section: section.section,
+        courseCode: course?.code ?? 'Unknown course',
+        courseTitle: course?.title ?? 'Course unavailable',
+        roomCode: rooms.get(row.roomId) ?? 'Room unavailable',
+      };
+    }),
+  };
 }
 
 async function coordinate(

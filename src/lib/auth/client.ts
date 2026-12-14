@@ -6,6 +6,7 @@ import { z } from 'zod';
 export type BrowserSession = { csrfToken: string; cache?: QueryClient };
 const failure = z.object({
   error: z.object({
+    code: z.string(),
     message: z.string(),
     fields: z.record(z.string(), z.string()).optional(),
     dependentCounts: z.record(z.string(), z.int().nonnegative()).optional(),
@@ -18,6 +19,7 @@ export class RequestError extends Error {
     message: string,
     readonly fields: Record<string, string> = {},
     readonly dependentCounts?: Record<string, number>,
+    readonly code?: string,
   ) {
     super(message);
   }
@@ -67,7 +69,13 @@ export async function api<T>(path: string, schema: z.ZodType<T>, options: Option
         : response.status >= 500
           ? `${error.message} Reference: ${error.requestId}`
           : error.message;
-    throw new RequestError(response.status, message, error.fields, error.dependentCounts);
+    throw new RequestError(
+      response.status,
+      message,
+      error.fields,
+      error.dependentCounts,
+      error.code,
+    );
   }
   return schema.parse(json);
 }

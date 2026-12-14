@@ -62,7 +62,7 @@ export async function portalInfo(actor: Principal) {
   return {
     ...overview,
     institution,
-    terms: terms.map(option),
+    terms: terms.map((t) => ({ ...option(t), startDate: t.startDate, endDate: t.endDate })),
     unreadCount,
     messages: messages.map(({ _id, title, createdAt }) => ({
       id: String(_id),

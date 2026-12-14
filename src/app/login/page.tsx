@@ -1,5 +1,7 @@
 import { redirect } from 'next/navigation';
 import { pageIdentity } from '@/lib/auth/pages';
+import { getEnv } from '@/lib/config/env';
+import { demoPassword } from '@/lib/db/demo';
 import { destination } from '@/modules/auth/policy';
 import { LoginForm } from './forms';
 import { Frame } from './frame';
@@ -20,9 +22,14 @@ export default async function LoginPage({
       identity.user.mustChangePassword ? `/change-password?next=${encodeURIComponent(home)}` : home,
     );
   }
+  const env = getEnv();
   return (
     <Frame>
-      <LoginForm next={path} />
+      <LoginForm
+        next={path}
+        demoMode={env.DEMO_MODE && env.APP_ENV !== 'production'}
+        password={demoPassword(env)}
+      />
     </Frame>
   );
 }

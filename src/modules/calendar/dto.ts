@@ -11,7 +11,7 @@ const base = { offeringId: objectId, roomId: objectId, startMin: minute, endMin:
 const weekly = z.strictObject({ ...base, kind: z.literal('CLASS'), weekday, ...range });
 const exam = z.strictObject({ ...base, kind: z.enum(['MIDTERM', 'FINAL']), date });
 
-export const slotCreate = z
+export const slotRequest = z
   .discriminatedUnion('kind', [weekly, exam])
   .refine((s) => s.startMin < s.endMin, {
     path: ['endMin'],
@@ -20,10 +20,11 @@ export const slotCreate = z
   .refine((s) => s.kind !== 'CLASS' || s.effectiveFrom <= s.effectiveTo, {
     path: ['effectiveTo'],
     error: 'The effective range cannot run backwards.',
-  })
-  .transform((s) =>
-    s.kind === 'CLASS' ? s : { ...s, effectiveFrom: s.date, effectiveTo: s.date },
-  );
+  });
+
+export const slotCreate = slotRequest.transform((s) =>
+  s.kind === 'CLASS' ? s : { ...s, effectiveFrom: s.date, effectiveTo: s.date },
+);
 
 export const slotEdit = z
   .strictObject({ ...base, ...range, weekday, date, kind: z.enum(['CLASS', 'MIDTERM', 'FINAL']) })
@@ -46,9 +47,21 @@ export const calendarEntry = z.discriminatedUnion('kind', [
   weeklySlot.extend(expanded),
   examSlot.extend(expanded),
 ]);
+const display = {
+  ...expanded,
+  courseCode: z.string(),
+  courseTitle: z.string(),
+  section: z.string(),
+  roomCode: z.string(),
+};
+export const timetableEntry = z.discriminatedUnion('kind', [
+  weeklySlot.extend(display),
+  examSlot.extend(display),
+]);
 export const calendarSearch = paging
   .omit({ q: true })
   .extend({
+    include: z.literal('labels').optional(),
     termId: objectId.optional(),
     offeringId: objectId.optional(),
     from: date.optional(),
@@ -68,4 +81,5 @@ export type SlotCreate = z.infer<typeof slotCreate>;
 export type SlotEdit = z.infer<typeof slotEdit>;
 export type SlotDto = z.infer<typeof slot>;
 export type CalendarEntry = z.infer<typeof calendarEntry>;
+export type TimetableEntry = z.infer<typeof timetableEntry>;
 export type CalendarSearch = z.infer<typeof calendarSearch>;

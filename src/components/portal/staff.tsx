@@ -80,6 +80,7 @@ export function StaffDashboard({ data }: { data: View<'STAFF'> }) {
       </section>
       {data.queues.map(({ grant, count }, i) => {
         const { Icon, title } = deskTools[grant];
+        const route = deskRoute(grant);
         return (
           <KpiCard
             key={grant}
@@ -90,8 +91,10 @@ export function StaffDashboard({ data }: { data: View<'STAFF'> }) {
             value={count}
             href={
               grant === 'registry.read'
-                ? deskRoute(grant)
-                : `${deskRoute(grant)}${termId ? `&termId=${termId}` : ''}#work`
+                ? route
+                : grant === 'calendar.draft'
+                  ? `${route}${termId ? `?termId=${termId}` : ''}`
+                  : `${route}${termId ? `&termId=${termId}` : ''}#work`
             }
           >
             {descriptions[grant]}

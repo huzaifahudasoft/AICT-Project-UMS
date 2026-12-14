@@ -53,7 +53,7 @@ export async function calendar(query: CalendarSearch, scope: Scope) {
         ...(offeringId && { _id: offeringId }),
         ...(student && { _id: { $in: await studentOfferings(student, query) } }),
       },
-      'teacherId termId',
+      'teacherId termId courseId section',
     )
     .lean();
   const rows = await db.slots
@@ -66,6 +66,17 @@ export async function calendar(query: CalendarSearch, scope: Scope) {
     })
     .lean();
   return { rows, sections: new Map(sections.map((o) => [String(o._id), o])) };
+}
+
+export async function labels(courseIds: DocumentId[], roomIds: string[]) {
+  const [courses, rooms] = await Promise.all([
+    db.courses.find({ _id: { $in: courseIds } }, 'code title').lean(),
+    db.rooms.find({ _id: { $in: roomIds } }, 'code').lean(),
+  ]);
+  return {
+    courses: new Map(courses.map((c) => [String(c._id), c])),
+    rooms: new Map(rooms.map((r) => [String(r._id), r.code])),
+  };
 }
 
 export async function slotTerm(id: string) {

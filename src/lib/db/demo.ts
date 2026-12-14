@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { Types, type ClientSession, type mongo } from 'mongoose';
 import type { Role } from '@/lib/auth';
+import type { ServerEnv } from '@/lib/config/env';
 import { calculateWeightedScore, lookupGrade } from '@/lib/decimal';
 import { campusTimeZone, campusToUtc, isoWeekday, parseCampusDate, utcToCampus } from '@/lib/time';
 import type { CollectionName, DocumentId } from './index';
@@ -57,6 +58,11 @@ const priorRoster = students.slice(0, 5);
 const lastSeatRoster = students.slice(0, 9);
 const department = (login: string) =>
   ['student11', 'student12', sara, finance].includes(login) ? ee : cs;
+
+export function demoPassword(env: ServerEnv) {
+  if (env.DEMO_MODE && env.APP_ENV !== 'production')
+    return process.env.DEMO_DEFAULT_PASSWORD || 'Campus@2026';
+}
 
 export function demoAccounts(): Account[] {
   return Object.entries(names).map(([login, fullName]) => {
@@ -276,8 +282,6 @@ async function timetable(add: Add, { day, at }: Calendar, admin: DocumentId) {
     termId: id(current),
     authorId: admin,
     status: 'PUBLISHED',
-    effectiveFrom: day(-56),
-    effectiveTo: day(56),
   };
   for (const [course, room, startMin] of [
     ['CS201', 'C-12', 540],
@@ -288,6 +292,8 @@ async function timetable(add: Add, { day, at }: Calendar, admin: DocumentId) {
       offeringId: id(course),
       roomId: id(room),
       kind: 'CLASS',
+      effectiveFrom: day(-56),
+      effectiveTo: day(56),
       weekday: isoWeekday(day(-35)),
       startMin,
       endMin: startMin + 60,
@@ -303,6 +309,8 @@ async function timetable(add: Add, { day, at }: Calendar, admin: DocumentId) {
       roomId: id('AUD-A'),
       kind,
       date: day(offset),
+      effectiveFrom: day(offset),
+      effectiveTo: day(offset),
       startMin: 780,
       endMin: 870,
     });

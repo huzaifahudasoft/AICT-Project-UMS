@@ -6,6 +6,7 @@ import {
   BookOpen,
   CalendarDays,
   CalendarPlus,
+  CalendarRange,
   ChevronDown,
   ClipboardCheck,
   ClipboardList,
@@ -94,7 +95,11 @@ export const deskTools = {
 } satisfies Record<StaffGrant, { title: string; Icon: LucideIcon }>;
 
 export const deskRoute = (grant: StaffGrant) =>
-  grant === 'registry.read' ? '/staff/registry' : `/staff?tool=${grant}`;
+  grant === 'registry.read'
+    ? '/staff/registry'
+    : grant === 'calendar.draft'
+      ? '/staff/calendar'
+      : `/staff?tool=${grant}`;
 
 type Route = { href: string; title: string; Icon: LucideIcon; capability: string };
 const routes: Record<Role, Route[]> = {
@@ -106,6 +111,12 @@ const routes: Record<Role, Route[]> = {
       Icon: GraduationCap,
       capability: 'catalog.manage',
     },
+    {
+      href: '/admin/calendar',
+      title: 'Calendar',
+      Icon: CalendarRange,
+      capability: 'calendar.publish',
+    },
     { href: '#enrollment', title: 'Enrollment', Icon: BookOpen, capability: 'catalog.manage' },
     { href: '#fees', title: 'Finance', Icon: Wallet, capability: 'finance.issue' },
     { href: '#approvals', title: 'Approvals', Icon: ClipboardCheck, capability: 'cases.decide' },
@@ -116,6 +127,12 @@ const routes: Record<Role, Route[]> = {
       href: '#today',
       title: 'Today’s classes',
       Icon: CalendarDays,
+      capability: 'sections.assigned',
+    },
+    {
+      href: '/teacher/calendar',
+      title: 'Calendar',
+      Icon: CalendarRange,
       capability: 'sections.assigned',
     },
     {
@@ -131,6 +148,12 @@ const routes: Record<Role, Route[]> = {
     { href: '#enrollment', title: 'Enrollment', Icon: BookOpen, capability: 'enrollment.self' },
     { href: '#agenda', title: 'Weekly agenda', Icon: CalendarDays, capability: 'enrollment.self' },
     {
+      href: '/student/calendar',
+      title: 'Calendar',
+      Icon: CalendarRange,
+      capability: 'enrollment.self',
+    },
+    {
       href: '#attendance',
       title: 'Attendance',
       Icon: ClipboardCheck,
@@ -140,11 +163,19 @@ const routes: Record<Role, Route[]> = {
     { href: '#fees', title: 'Fees', Icon: Wallet, capability: 'invoices.self' },
     { href: '#notices', title: 'Notices', Icon: Megaphone, capability: 'notifications.self' },
   ],
-  STAFF: staffGrants.map((grant) => ({
-    ...deskTools[grant],
-    href: deskRoute(grant),
-    capability: grant,
-  })),
+  STAFF: [
+    {
+      href: '/staff/calendar',
+      title: 'Calendar',
+      Icon: CalendarRange,
+      capability: 'calendar.draft',
+    },
+    ...staffGrants.map((grant) => ({
+      ...deskTools[grant],
+      href: grant === 'calendar.draft' ? '/staff?tool=calendar.draft' : deskRoute(grant),
+      capability: grant,
+    })),
+  ],
 };
 
 function Navigation({
@@ -220,11 +251,10 @@ function Navigation({
           .map(({ href, title, Icon }) => {
             const target = href.startsWith('#')
               ? `${overview}${href}`
-              : href.startsWith(`${home}?`) && term
-                ? `${href}&${term}`
-                : href === home
-                  ? overview
-                  : href;
+              : term &&
+                  (href.startsWith(`${home}?`) || href === home || href === `${home}/calendar`)
+                ? `${href}${href.includes('?') ? '&' : '?'}${term}`
+                : href;
             return (
               <Link
                 key={href}
@@ -275,6 +305,7 @@ function Header() {
   const drawer = useRef<HTMLDialogElement>(null);
   const home = homes[user.role];
   const router = useRouter();
+  const path = usePathname();
   const [refreshing, startRefresh] = useTransition();
   const [inbox, setInbox] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -323,7 +354,8 @@ function Header() {
             value={selected?.id ?? ''}
             disabled={!info.terms.length}
             onChange={(event) => {
-              router.push(`${home}?termId=${event.target.value}`);
+              const destination = path === `${home}/calendar` ? path : home;
+              router.push(`${destination}?termId=${event.target.value}`);
             }}
           >
             {!selected && (
@@ -486,7 +518,7 @@ export function PortalShell({
   return (
     <QueryClientProvider client={cache}>
       <Account value={{ user, auth, info, edit, termId }}>
-        <div className="flex min-h-dvh">
+        <div className="flex min-h-dvh print:block print:min-h-0">
           <aside className="sticky top-0 z-20 hidden h-dvh w-[72px] shrink-0 md:block wide:w-[248px] print:hidden">
             <div className={expanded ? 'h-full w-[248px] max-wide:shadow-xl' : 'h-full'}>
               <Navigation
@@ -505,7 +537,7 @@ export function PortalShell({
             <main
               id="main"
               tabIndex={-1}
-              className="mx-auto max-w-[1440px] px-4 py-6 md:px-6 wide:p-8"
+              className="mx-auto max-w-[1440px] px-4 py-6 md:px-6 wide:p-8 print:p-0"
             >
               {children}
             </main>

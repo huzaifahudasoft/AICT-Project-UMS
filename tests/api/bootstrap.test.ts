@@ -47,7 +47,7 @@ function cli(task: 'migrate' | 'bootstrap' | 'seed' | 'verify', env: Record<stri
 }
 
 // Give the local CLI a disposable private volume, never the developer's .secrets directory.
-async function boot() {
+async function boot(overrides: Record<string, string> = {}) {
   const result = await run(
     process.execPath,
     [
@@ -56,12 +56,19 @@ async function boot() {
       '--conditions=react-server',
       resolve('scripts/bootstrap.ts'),
     ],
-    { APP_ENV: 'local', TSX_TSCONFIG_PATH: resolve('tsconfig.json') },
+    {
+      APP_ENV: 'local',
+      DEMO_DEFAULT_PASSWORD: '',
+      TSX_TSCONFIG_PATH: resolve('tsconfig.json'),
+      ...overrides,
+    },
     folder,
   );
   expect(result.status, result.stderr).toBe(0);
   expect(result.stdout).toContain('http://localhost:3000');
-  expect(result.stdout).toContain('.secrets/demo-access.json');
+  expect(result.stdout).toContain(
+    overrides.APP_ENV === 'test' ? '.secrets/test-access.json' : '.secrets/demo-access.json',
+  );
   return result.stdout;
 }
 
@@ -80,7 +87,8 @@ beforeAll(async () => {
     .record(z.email(), z.string())
     .parse(JSON.parse(readFileSync(accessFile, 'utf8')));
   expect(statSync(accessFile).mode & 0o777).toBe(0o600);
-  expect(new Set(Object.values(passwords)).size).toBe(18);
+  expect(Object.keys(passwords)).toHaveLength(18);
+  expect(Object.values(passwords).every((value) => value === 'Campus@2026')).toBe(true);
   expect(Object.values(passwords).some((password) => output.includes(password))).toBe(false);
   const admin = await models.users
     .findOne({ role: 'ADMIN', email: 'admin@example.test' })
@@ -183,7 +191,7 @@ it('T11: bootstraps an empty registry, then preserves every ID, edit, balance an
   await models.counters.updateOne({ namespace: 'voucher' }, { $inc: { value: 5 } });
   const access = readFileSync(accessFile, 'utf8');
   const term = await models.terms.findOne({ status: 'ACTIVE' }).lean().orFail();
-  await boot();
+  await boot({ DEMO_DEFAULT_PASSWORD: randomUUID() });
   expect(await snapshot()).toEqual(before);
   expect(await balances()).toEqual(ledger);
   expect(await models.counters.findOne({ namespace: 'voucher' })).toMatchObject({ value: 5 });
@@ -210,6 +218,7 @@ it('seeds scoped identities, the SRS scale, first-boot windows, timetable and pr
   expect(
     users.filter(({ mustChangePassword }) => mustChangePassword).map(({ email }) => email),
   ).toEqual(['firstlogin@example.test']);
+  expect(new Set(users.map((user) => user.passwordHash)).size).toBe(users.length);
   expect(users.filter(({ role }) => role === 'STUDENT')).toHaveLength(13);
   for (const [email, grants] of [
     ['staff.registrar@example.test', ['registry.read', 'calendar.draft', 'cases.triage']],
@@ -437,11 +446,31 @@ it('rejects excess unreversed receipts, inconsistent splits, participation gaps 
   await verify(db);
 });
 
+it('uses the configured demo password only for new test fixtures and keeps it out of logs', async () => {
+  const scratch = server.database();
+  const password = randomUUID();
+  const output = await boot({
+    APP_ENV: 'test',
+    MONGODB_URI: scratch.uri,
+    DEMO_DEFAULT_PASSWORD: password,
+  });
+  expect(output.includes(password)).toBe(false);
+  const file = join(folder, '.secrets/test-access.json');
+  const entries = z.record(z.email(), z.string()).parse(JSON.parse(readFileSync(file, 'utf8')));
+  expect(Object.keys(entries)).toHaveLength(18);
+  expect(Object.values(entries).every((value) => value === password)).toBe(true);
+  const user = await scratch.db
+    .collection<{ passwordHash: string; email: string }>('users')
+    .findOne({ email: 'student01@example.test' });
+  expect(user && (await bcrypt.compare(password, user.passwordHash))).toBe(true);
+}, 60_000);
+
 it('rejects production demos and creates just one initial Admin with a single-use secret', async () => {
   const scratch = server.database();
   const env = {
     APP_ENV: 'production',
     BOOTSTRAP_ADMIN_EMAIL: 'ops@example.test',
+    DEMO_DEFAULT_PASSWORD: 'Campus@2026',
     MONGODB_URI: scratch.uri,
     DEMO_MODE: 'false',
   };
@@ -452,6 +481,8 @@ it('rejects production demos and creates just one initial Admin with a single-us
   expect(first.status, first.stderr).toBe(0);
   const secret = /one-time password: (\S+)/.exec(first.stdout)?.[1];
   if (!secret) throw new Error('Missing initial access');
+  expect(secret.length).toBeGreaterThanOrEqual(32);
+  expect(secret === env.DEMO_DEFAULT_PASSWORD).toBe(false);
   const users = scratch.db.collection<{
     email: string;
     role: string;

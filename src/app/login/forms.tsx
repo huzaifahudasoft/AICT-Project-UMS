@@ -9,6 +9,7 @@ import {
   LoaderCircle,
   LockKeyhole,
   UserRound,
+  Zap,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useState, type ReactNode } from 'react';
@@ -95,10 +96,26 @@ function Submit({ busy, label }: { busy: boolean; label: string }) {
   );
 }
 
-export function LoginForm({ next }: { next: string }) {
+const demos = [
+  ['Admin', 'admin'],
+  ['Teacher', 'teacher.ali'],
+  ['Staff', 'staff.registrar'],
+  ['Student', 'student01'],
+] as const;
+
+export function LoginForm({
+  next,
+  demoMode,
+  password,
+}: {
+  next: string;
+  demoMode: boolean;
+  password: string | undefined;
+}) {
   const [help, setHelp] = useState(false);
   const {
     register,
+    reset,
     handleSubmit,
     setError,
     formState: { errors, isSubmitting },
@@ -167,13 +184,41 @@ export function LoginForm({ next }: { next: string }) {
         )}
         <Submit label="Sign in" busy={isSubmitting} />
       </form>
-      <div className="mt-8 flex items-start gap-3 rounded-xl bg-canvas p-4 text-sm/5.5 text-muted">
-        <KeyRound size={19} className="mt-0.5 shrink-0 text-action" aria-hidden="true" />
-        <p>
-          <strong className="font-semibold text-ink">First time signing in?</strong> Use the
-          temporary password provided by your university administrator.
-        </p>
-      </div>
+      {demoMode && password ? (
+        <section
+          aria-label="Demo Quick Fill"
+          className="mt-6 rounded-xl border border-action/20 bg-action/5 p-3 sm:p-4"
+        >
+          <h2 className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1 text-[13px]">
+            <Zap size={15} className="text-action" aria-hidden />
+            <strong className="font-semibold">Demo Quick Fill</strong>{' '}
+            <span className="text-muted wrap-anywhere">(Password: {password})</span>
+          </h2>
+          <div className="mt-3 grid grid-cols-2 gap-1.5 min-[350px]:grid-cols-4">
+            {demos.map(([role, name]) => (
+              <button
+                key={role}
+                type="button"
+                disabled={isSubmitting}
+                onClick={() => {
+                  reset({ login: `${name}@example.test`, password });
+                }}
+                className="min-h-11 cursor-pointer rounded-full border border-action/25 bg-surface text-xs font-semibold text-action hover:bg-action hover:text-on-action disabled:opacity-60 sm:text-[13px]"
+              >
+                {role}
+              </button>
+            ))}
+          </div>
+        </section>
+      ) : (
+        <div className="mt-8 flex items-start gap-3 rounded-xl bg-canvas p-4 text-sm/5.5 text-muted">
+          <KeyRound size={19} className="mt-0.5 shrink-0 text-action" aria-hidden="true" />
+          <p>
+            <strong className="font-semibold text-ink">First time signing in?</strong> Use the
+            temporary password provided by your university administrator.
+          </p>
+        </div>
+      )}
       {help && (
         <Dialog
           title="Forgot your password?"

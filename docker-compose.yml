@@ -7,6 +7,7 @@ x-app: &app
   environment:
     APP_ENV: ${APP_ENV:-local}
     DEMO_MODE: ${DEMO_MODE:-true}
+    DEMO_DEFAULT_PASSWORD: ${DEMO_DEFAULT_PASSWORD:-}
     MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017/campus_atlas?replicaSet=rs0}
     APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
     SESSION_SECRET: ${SESSION_SECRET:-}
