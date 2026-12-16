@@ -25,6 +25,7 @@ function planDto(plan: Plan) {
     status: plan.status,
     version: plan.version,
     publicationNo: plan.publicationNo,
+    reopenReason: plan.reopenReason ?? null,
     items: plan.items.map((i) => ({
       key: i.key,
       group: i.group,

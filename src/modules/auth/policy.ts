@@ -28,6 +28,7 @@ export function destination(role: Role, next?: string | null) {
     url.pathname !== `${home}/calendar` &&
     !(role !== 'STAFF' && url.pathname === `${home}/attendance`) &&
     !(role === 'TEACHER' && url.pathname === '/teacher/assessments') &&
+    !(role !== 'STAFF' && url.pathname === `${home}/results`) &&
     !adminPage &&
     !staffPage &&
     !studentPage

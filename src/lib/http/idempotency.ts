@@ -12,6 +12,7 @@ export function idempotentCreate<T extends { id: string }>(
   key: string | null,
   normalizedBody: object,
   schema: z.ZodType<T>,
+  responseCode: 200 | 201 = 201,
 ) {
   if (!key) throw new AppError('PRECONDITION_REQUIRED', 'Supply an Idempotency-Key.');
   const scope = { actorId, route, key: z.uuid().toLowerCase().parse(key) };
@@ -33,7 +34,7 @@ export function idempotentCreate<T extends { id: string }>(
         ...scope,
         bodyHash,
         resultId: data.id,
-        responseCode: 201,
+        responseCode,
         safeResponse,
         expiresAt: new Date(Date.now() + 86_400_000),
       }).save({ session });

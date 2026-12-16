@@ -46,3 +46,9 @@ export class DependencyConflict extends AppError {
     super('CONFLICT', message);
   }
 }
+
+export class IncompleteMarks extends AppError {
+  constructor(readonly incompleteCount: number) {
+    super('INCOMPLETE_MARKS');
+  }
+}

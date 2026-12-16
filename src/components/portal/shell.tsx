@@ -123,6 +123,7 @@ const routes: Record<Role, Route[]> = {
       Icon: ClipboardCheck,
       capability: 'catalog.manage',
     },
+    { href: '/admin/results', title: 'Results', Icon: GraduationCap, capability: 'catalog.manage' },
     { href: '#enrollment', title: 'Enrollment', Icon: BookOpen, capability: 'catalog.manage' },
     { href: '#fees', title: 'Finance', Icon: Wallet, capability: 'finance.issue' },
     { href: '#approvals', title: 'Approvals', Icon: ClipboardCheck, capability: 'cases.decide' },
@@ -154,7 +155,12 @@ const routes: Record<Role, Route[]> = {
       Icon: FilePenLine,
       capability: 'results.publish',
     },
-    { href: '#results', title: 'Results', Icon: GraduationCap, capability: 'results.publish' },
+    {
+      href: '/teacher/results',
+      title: 'Results',
+      Icon: GraduationCap,
+      capability: 'results.publish',
+    },
   ],
   STUDENT: [
     {
@@ -176,7 +182,7 @@ const routes: Record<Role, Route[]> = {
       Icon: ClipboardCheck,
       capability: 'attendance.self',
     },
-    { href: '#results', title: 'Results', Icon: GraduationCap, capability: 'results.self' },
+    { href: '/student/results', title: 'Results', Icon: GraduationCap, capability: 'results.self' },
     { href: '#fees', title: 'Fees', Icon: Wallet, capability: 'invoices.self' },
     { href: '#notices', title: 'Notices', Icon: Megaphone, capability: 'notifications.self' },
   ],
@@ -273,6 +279,7 @@ function Navigation({
                     href === home ||
                     href === `${home}/calendar` ||
                     href === `${home}/attendance` ||
+                    href === `${home}/results` ||
                     href === '/teacher/assessments' ||
                     href === '/student/enrollment')
                 ? `${href}${href.includes('?') ? '&' : '?'}${term}`
@@ -379,6 +386,7 @@ function Header() {
               const destination =
                 path === `${home}/calendar` ||
                 path === `${home}/attendance` ||
+                path === `${home}/results` ||
                 path === '/teacher/assessments' ||
                 path === '/student/enrollment'
                   ? path

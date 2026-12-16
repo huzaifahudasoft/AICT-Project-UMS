@@ -254,3 +254,23 @@ body:has(dialog[open]) {
     grid-area: 1 / 2;
   }
 }
+
+@media print {
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+  body {
+    background: white !important;
+    color: black !important;
+  }
+  .transcript,
+  .transcript .panel {
+    background: white !important;
+    color: black !important;
+    box-shadow: none !important;
+  }
+  .transcript details {
+    display: block;
+  }
+}
