@@ -4,6 +4,7 @@ import type { QueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 
 export type BrowserSession = { csrfToken: string; cache?: QueryClient };
+let signingOut = false;
 const failure = z.object({
   error: z.object({
     code: z.string(),
@@ -63,7 +64,7 @@ export async function api<T>(path: string, schema: z.ZodType<T>, options: Option
   });
   const json: unknown = response.status === 204 ? undefined : await response.json();
   if (!response.ok) {
-    if (response.status === 401 && auth) leave(auth, true);
+    if (response.status === 401 && auth && !signingOut) leave(auth, true);
     const { error } = failure.parse(json);
     const message =
       response.status === 429
@@ -83,6 +84,12 @@ export async function api<T>(path: string, schema: z.ZodType<T>, options: Option
 }
 
 export async function signOut(auth: BrowserSession) {
-  await api('auth/logout', z.undefined(), { method: 'POST', auth });
-  leave(auth);
+  signingOut = true;
+  try {
+    await api('auth/logout', z.undefined(), { method: 'POST', auth });
+    leave(auth);
+  } catch (error) {
+    signingOut = false;
+    throw error;
+  }
 }

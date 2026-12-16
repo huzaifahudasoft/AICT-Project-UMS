@@ -148,6 +148,12 @@ const routes: Record<Role, Route[]> = {
       capability: 'attendance.record',
     },
     { href: '#sections', title: 'My sections', Icon: School, capability: 'sections.assigned' },
+    {
+      href: '/teacher/assessments',
+      title: 'Assessments',
+      Icon: FilePenLine,
+      capability: 'results.publish',
+    },
     { href: '#results', title: 'Results', Icon: GraduationCap, capability: 'results.publish' },
   ],
   STUDENT: [
@@ -267,6 +273,7 @@ function Navigation({
                     href === home ||
                     href === `${home}/calendar` ||
                     href === `${home}/attendance` ||
+                    href === '/teacher/assessments' ||
                     href === '/student/enrollment')
                 ? `${href}${href.includes('?') ? '&' : '?'}${term}`
                 : href;
@@ -372,6 +379,7 @@ function Header() {
               const destination =
                 path === `${home}/calendar` ||
                 path === `${home}/attendance` ||
+                path === '/teacher/assessments' ||
                 path === '/student/enrollment'
                   ? path
                   : home;
