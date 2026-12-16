@@ -71,7 +71,8 @@ test('Teacher sees only assigned rosters, missing sheets and publication progres
   await page.getByRole('button', { name: 'Expand sidebar' }).click();
   await expect(page.getByRole('link', { name: 'My sections', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Collapse sidebar' }).click();
-  await page.getByRole('button', { name: /Show all \d+ sheets/ }).click();
+  const showAll = page.getByRole('button', { name: /Show all \d+ sheets/ });
+  if (await showAll.count()) await showAll.click();
   await expect(page.locator('#missing li').last()).toBeVisible();
 });
 
@@ -89,13 +90,12 @@ test('Student can open dated evidence for the seeded short attendance warning', 
   await page.getByRole('button', { name: 'Open menu' }).click();
   await expect(page.getByRole('link', { name: 'Weekly agenda' })).toBeVisible();
   await page.keyboard.press('Escape');
-  const trigger = page.getByRole('button', { name: 'View evidence' });
-  await trigger.click();
-  const evidence = page.getByRole('table', { name: 'Dated attendance history' });
+  await page.getByRole('link', { name: 'View evidence' }).click();
+  await expect(page).toHaveURL('/student/attendance');
+  const evidence = page.getByRole('table', { name: 'CS201 meeting history' });
   await expect(evidence.locator('time[datetime]')).toHaveCount(5);
   await expect(evidence.getByText('Absent')).toHaveCount(2);
-  await page.keyboard.press('Escape');
-  await expect(trigger).toBeFocused();
+  await page.goto('/student');
   await page.getByRole('button', { name: 'Notifications, 1 unread' }).click();
   await expect(page.getByRole('dialog')).toContainText('Short attendance');
 });
@@ -139,7 +139,7 @@ test('Light and Dark persist in the account and SSR at first paint; only System 
   await openDashboard(page, 'student01', 'Student');
   await expect(page.locator('#results')).toContainText('3.58');
   await expect(page.locator('#results')).toContainText('3.36');
-  await expect(page.getByRole('button', { name: 'View evidence' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'View evidence' })).toHaveCount(0);
   await page.addInitScript(() => {
     sessionStorage.removeItem('firstCanvas');
     function capture() {

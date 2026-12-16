@@ -15,6 +15,7 @@ import {
   Users,
   Wallet,
 } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { Dialog } from '@/components/ui/dialog';
 import { EmptyState, StatusBadge } from '@/components/ui/feedback';
@@ -419,15 +420,12 @@ export function StudentDashboard({ data }: { data: Student }) {
                 {threshold}%
               </p>
             </div>
-            <button
-              type="button"
-              className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2 text-sm font-semibold after:absolute after:inset-0 hover:underline"
-              onClick={() => {
-                setEvidence(row.id);
-              }}
+            <Link
+              href="/student/attendance"
+              className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold after:absolute after:inset-0 hover:underline"
             >
               View evidence <ArrowRight size={16} />
-            </button>
+            </Link>
           </div>
         ))}
       <Agenda

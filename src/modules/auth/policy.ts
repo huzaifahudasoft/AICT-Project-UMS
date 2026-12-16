@@ -26,6 +26,7 @@ export function destination(role: Role, next?: string | null) {
   if (
     url.pathname !== home &&
     url.pathname !== `${home}/calendar` &&
+    !(role !== 'STAFF' && url.pathname === `${home}/attendance`) &&
     !adminPage &&
     !staffPage &&
     !studentPage

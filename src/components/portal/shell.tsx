@@ -117,6 +117,12 @@ const routes: Record<Role, Route[]> = {
       Icon: CalendarRange,
       capability: 'calendar.publish',
     },
+    {
+      href: '/admin/attendance',
+      title: 'Attendance',
+      Icon: ClipboardCheck,
+      capability: 'catalog.manage',
+    },
     { href: '#enrollment', title: 'Enrollment', Icon: BookOpen, capability: 'catalog.manage' },
     { href: '#fees', title: 'Finance', Icon: Wallet, capability: 'finance.issue' },
     { href: '#approvals', title: 'Approvals', Icon: ClipboardCheck, capability: 'cases.decide' },
@@ -136,7 +142,7 @@ const routes: Record<Role, Route[]> = {
       capability: 'sections.assigned',
     },
     {
-      href: '#attendance',
+      href: '/teacher/attendance',
       title: 'Attendance',
       Icon: ClipboardList,
       capability: 'attendance.record',
@@ -159,7 +165,7 @@ const routes: Record<Role, Route[]> = {
       capability: 'enrollment.self',
     },
     {
-      href: '#attendance',
+      href: '/student/attendance',
       title: 'Attendance',
       Icon: ClipboardCheck,
       capability: 'attendance.self',
@@ -260,6 +266,7 @@ function Navigation({
                   (href.startsWith(`${home}?`) ||
                     href === home ||
                     href === `${home}/calendar` ||
+                    href === `${home}/attendance` ||
                     href === '/student/enrollment')
                 ? `${href}${href.includes('?') ? '&' : '?'}${term}`
                 : href;
@@ -363,7 +370,11 @@ function Header() {
             disabled={!info.terms.length}
             onChange={(event) => {
               const destination =
-                path === `${home}/calendar` || path === '/student/enrollment' ? path : home;
+                path === `${home}/calendar` ||
+                path === `${home}/attendance` ||
+                path === '/student/enrollment'
+                  ? path
+                  : home;
               router.push(`${destination}?termId=${event.target.value}`);
             }}
           >

@@ -361,6 +361,10 @@ export async function getMyAttendance(actor: Principal, query: Query) {
             m.date <= awaitCampusDate(e.withdrawnAt) &&
             awaitCampusDate(e.enrolledAt) <= m.date),
       );
+      const slots = await db.slots
+        .find({ _id: { $in: valid.map((m) => m.slotId) } }, 'startMin endMin')
+        .lean();
+      const slotsById = new Map(slots.map((slot) => [String(slot._id), slot]));
       const rowMap = new Map(rows.map((r) => [String(r.meetingId), r]));
       const history = valid.flatMap((m) => {
         const row = rowMap.get(String(m._id));
@@ -371,6 +375,9 @@ export async function getMyAttendance(actor: Principal, query: Query) {
                 date: m.date,
                 slotId: String(m.slotId),
                 status: row.status,
+                startMin: slotsById.get(String(m.slotId))?.startMin ?? null,
+                endMin: slotsById.get(String(m.slotId))?.endMin ?? null,
+                corrected: m.version > 2 || Boolean(m.reason),
               },
             ]
           : [];
@@ -378,6 +385,7 @@ export async function getMyAttendance(actor: Principal, query: Query) {
       return {
         enrollmentId: String(e._id),
         offeringId: String(offering._id),
+        termId: String(offering.termId),
         courseCode: course?.code ?? '',
         courseTitle: course?.title ?? '',
         section: offering.section,
@@ -424,6 +432,7 @@ export async function getSectionReport(actor: Principal, id: string, query: Quer
         studentId: String(e.studentId),
         fullName: user?.fullName ?? '',
         rollOrEmpId: user?.rollOrEmpId ?? '',
+        threshold: policy?.threshold.toString() ?? '75',
         ...counts(relevant, policy?.threshold.toString() ?? '75'),
       };
     }),
