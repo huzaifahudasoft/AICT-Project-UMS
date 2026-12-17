@@ -97,5 +97,4 @@ networks:
 
 volumes:
   campus_atlas_mongo_data:
-    name: campus_atlas_mongo_data
   campus_atlas_private:

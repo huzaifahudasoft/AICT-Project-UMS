@@ -502,3 +502,23 @@ it('rejects production demos and creates just one initial Admin with a single-us
   expect(await users.countDocuments()).toBe(1);
   expect((await users.findOne())?.passwordHash === admin.passwordHash).toBe(true);
 }, 60_000);
+
+it('reports safe bootstrap step and known collection context without raw database details', async () => {
+  const { bootstrapStep } = await import('../../scripts/bootstrap');
+  const { MongoServerError } = await import('mongodb');
+  const error = new MongoServerError({
+    message: 'mongodb://private-host/private token=secret document=private',
+    code: 11000,
+    ns: 'atlas.meetings',
+  });
+  await expect(bootstrapStep('seed', () => Promise.reject(error))).rejects.toThrow(
+    'Bootstrap seed (collection meetings) failed. Duplicate key; reconcile duplicates before retrying.',
+  );
+  try {
+    await bootstrapStep('migration', () => bootstrapStep('seed', () => Promise.reject(error)));
+  } catch (caught) {
+    expect(String(caught)).not.toMatch(/private|secret|mongodb:\/\//);
+    expect(String(caught)).toContain('Bootstrap seed');
+    expect(String(caught)).not.toContain('Bootstrap migration');
+  }
+});
