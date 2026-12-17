@@ -157,7 +157,12 @@ export async function closureBlockers(termId: DocumentId, session: ClientSession
   }));
   const cases = await db.cases
     .aggregate<{ caseNo: string }>([
-      { $match: { type: 'WITHDRAWAL', status: { $in: ['PENDING', 'REVIEW', 'FORWARDED'] } } },
+      {
+        $match: {
+          type: 'WITHDRAWAL',
+          status: { $in: ['PENDING', 'REVIEW', 'FORWARDED', 'NEEDS_INFO'] },
+        },
+      },
       {
         $lookup: {
           from: 'enrollments',

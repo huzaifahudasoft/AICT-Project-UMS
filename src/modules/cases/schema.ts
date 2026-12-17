@@ -20,9 +20,9 @@ export const caseSchema = baseSchema('cases', {
   subject: text,
   details: text,
   enrollmentId: optionalRef('enrollments'),
-  changes: embedded({ phone: String, address: String }),
+  changes: embedded({ fullName: String, phone: String, address: String }),
   assigneeId: optionalRef('users'),
-  status: oneOf(['PENDING', 'REVIEW', 'FORWARDED', 'APPROVED', 'REJECTED']),
+  status: oneOf(['PENDING', 'REVIEW', 'FORWARDED', 'NEEDS_INFO', 'APPROVED', 'REJECTED']),
   decisionBy: optionalRef('users'),
   decidedAt: Date,
 });

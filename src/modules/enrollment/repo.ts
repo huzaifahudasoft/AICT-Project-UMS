@@ -179,7 +179,7 @@ export async function list(query: EnrollmentSearch, scope: EnrollmentScope) {
 
 const pending = {
   type: 'WITHDRAWAL',
-  status: { $in: ['PENDING', 'REVIEW', 'FORWARDED'] },
+  status: { $in: ['PENDING', 'REVIEW', 'FORWARDED', 'NEEDS_INFO'] },
 } as const;
 export async function history(
   studentId: DocumentId,

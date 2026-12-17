@@ -38,14 +38,14 @@ export const invalidateSessions = (staffId: DocumentId, session: ClientSession) 
 
 export async function requeue(staffId: DocumentId, actorId: DocumentId, session: ClientSession) {
   const cases = await db.cases
-    .find({ assigneeId: staffId, status: { $in: ['REVIEW', 'FORWARDED'] } }, 'status')
+    .find({ assigneeId: staffId, status: { $in: ['REVIEW', 'FORWARDED', 'NEEDS_INFO'] } }, 'status')
     .session(session)
     .lean();
   if (!cases.length) return 0;
   const events = cases.map(({ _id, status }) => ({
     caseId: _id,
     actorId,
-    stage: status === 'REVIEW' ? ('PENDING' as const) : ('FORWARDED' as const),
+    stage: status === 'FORWARDED' ? ('FORWARDED' as const) : ('PENDING' as const),
     visibility: 'INTERNAL' as const,
     text: 'Staff scope revoked. Assignment returned to the Admin queue.',
   }));
