@@ -16,7 +16,7 @@ export const announcementSchema = baseSchema('announcements', {
   authorId: ref('users'),
   title: text,
   body: text,
-  audience: oneOf(['ALL', 'ROLE', 'DEPARTMENT', 'OFFERING']),
+  audience: oneOf(['ALL', 'ROLE', 'DEPARTMENT', 'PROGRAM', 'OFFERING']),
   targetId: Schema.Types.ObjectId,
   targetRole: { type: String, enum: roles },
   expiresAt: Date,
@@ -53,6 +53,7 @@ export const outboxSchema = baseSchema('outbox', {
   attempts: integer(0),
   nextRunAt: instant,
   leaseUntil: Date,
+  leaseOwner: String,
   lastErrorCode: String,
 });
 namedIndex(outboxSchema, { eventKey: 1 }, { unique: true });
