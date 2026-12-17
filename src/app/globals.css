@@ -281,8 +281,21 @@ body:has(dialog[open]) {
     background: white !important;
     color: black !important;
   }
+  .datesheet th,
+  .datesheet td,
+  .transcript th,
+  .transcript td,
   .voucher th,
   .voucher td {
     border: 1px solid #333;
+  }
+  .transcript .overflow-x-auto,
+  .voucher .overflow-x-auto {
+    overflow: visible !important;
+  }
+  .transcript table,
+  .voucher table {
+    min-width: 0 !important;
+    width: 100%;
   }
 }
