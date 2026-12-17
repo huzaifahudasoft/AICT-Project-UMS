@@ -136,6 +136,12 @@ const routes: Record<Role, Route[]> = {
       Icon: ClipboardCheck,
       capability: 'cases.decide',
     },
+    {
+      href: '/admin/qa',
+      title: 'Course feedback',
+      Icon: ClipboardCheck,
+      capability: 'catalog.manage',
+    },
     { href: '/admin/settings', title: 'Settings', Icon: Settings, capability: 'catalog.manage' },
   ],
   TEACHER: [
@@ -170,6 +176,12 @@ const routes: Record<Role, Route[]> = {
       Icon: GraduationCap,
       capability: 'results.publish',
     },
+    {
+      href: '/teacher/qa',
+      title: 'Course feedback',
+      Icon: ClipboardCheck,
+      capability: 'sections.assigned',
+    },
   ],
   STUDENT: [
     {
@@ -192,6 +204,12 @@ const routes: Record<Role, Route[]> = {
       capability: 'attendance.self',
     },
     { href: '/student/results', title: 'Results', Icon: GraduationCap, capability: 'results.self' },
+    {
+      href: '/student/qa',
+      title: 'Course feedback',
+      Icon: ClipboardCheck,
+      capability: 'enrollment.self',
+    },
     { href: '/student/finance', title: 'Fees', Icon: Wallet, capability: 'invoices.self' },
     { href: '/student/cases', title: 'Service cases', Icon: Inbox, capability: 'cases.submit' },
     { href: '#notices', title: 'Notices', Icon: Megaphone, capability: 'notifications.self' },
@@ -288,6 +306,7 @@ function Navigation({
                   (href.startsWith(`${home}?`) ||
                     href === home ||
                     href === `${home}/calendar` ||
+                    href === `${home}/qa` ||
                     href === `${home}/attendance` ||
                     href === `${home}/results` ||
                     href === '/teacher/assessments' ||
@@ -395,6 +414,7 @@ function Header() {
             onChange={(event) => {
               const destination =
                 path === `${home}/calendar` ||
+                path === `${home}/qa` ||
                 path === `${home}/attendance` ||
                 path === `${home}/results` ||
                 path === '/teacher/assessments' ||

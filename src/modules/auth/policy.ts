@@ -37,6 +37,10 @@ export function destination(role: Role, next?: string | null) {
     url.pathname !== home &&
     url.pathname !== `${home}/calendar` &&
     !(role !== 'STAFF' && url.pathname === `${home}/attendance`) &&
+    !new RegExp(
+      `^/${role.toLowerCase()}/qa${role === 'STAFF' ? '' : '(?:/[a-f0-9]{24})?'}$`,
+      'i',
+    ).test(url.pathname) &&
     !(role === 'TEACHER' && url.pathname === '/teacher/assessments') &&
     !(role !== 'STAFF' && url.pathname === `${home}/results`) &&
     !(
