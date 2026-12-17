@@ -29,7 +29,8 @@ try {
   process.chdir(root);
   writeFileSync(join(volume, 'mongo-uri.json'), JSON.stringify(process.env.MONGODB_URI));
   console.log(`Browser fixtures: ${volume}`);
-  const app = spawn('npm', ['run', 'dev', '--', '--port', new URL(env.APP_ORIGIN).port], {
+  const mode = process.env.ATLAS_BROWSER_PRODUCTION === '1' ? 'start' : 'dev';
+  const app = spawn('npm', ['run', mode, '--', '--port', new URL(env.APP_ORIGIN).port], {
     stdio: 'inherit',
   });
   process.once('SIGTERM', () => {

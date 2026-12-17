@@ -171,6 +171,7 @@ export function Confirm({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [counts, setCounts] = useState<Record<string, number>>({});
   async function confirm() {
     setBusy(true);
     try {
@@ -178,6 +179,7 @@ export function Confirm({
     } catch (error) {
       actions.retry();
       setError(messageOf(error));
+      setCounts(error instanceof RequestError ? (error.dependentCounts ?? {}) : {});
       setBusy(false);
     }
   }
@@ -192,6 +194,16 @@ export function Confirm({
       }}
     >
       <div className="text-sm wrap-anywhere">{children}</div>
+      {Object.keys(counts).length > 0 && (
+        <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">
+          {Object.entries(counts).map(([key, value]) => (
+            <div key={key}>
+              <dt>{key.replace(/([A-Z])/g, ' $1')}</dt>
+              <dd className="font-semibold">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       {error && (
         <p role="alert" className="feedback mt-4 wrap-anywhere">
           {error}

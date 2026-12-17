@@ -39,6 +39,9 @@ function Scale({ value }: { value: Policy }) {
               </div>
             ))}
           </dl>
+          <p className="mb-3 text-sm text-muted">
+            All revisions are locked against editing. Create a new revision for future terms.
+          </p>
           <table className="data-table" aria-label="Grade scale">
             <thead>
               <tr>

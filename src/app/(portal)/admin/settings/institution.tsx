@@ -5,7 +5,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Landmark, Save } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { useAccount } from '@/components/portal/shell';
 import { ErrorState, LoadingSkeleton } from '@/components/ui/feedback';
@@ -27,8 +27,9 @@ const form = settingsInput.extend({
       'Enter at least one plain-text category, one per line.',
     ),
 });
-const defaults = ({ branding, timezone, contact, serviceCategories }: Settings) => ({
+const defaults = ({ branding, accentColor, timezone, contact, serviceCategories }: Settings) => ({
   branding,
+  accentColor: accentColor ?? '#1D4ED8',
   timezone,
   contact,
   serviceCategories: serviceCategories.join('\n'),
@@ -76,11 +77,13 @@ function Editor({ initial }: { initial: Settings }) {
     handleSubmit,
     reset,
     setError,
+    control,
     formState: { errors, isSubmitting, isDirty, dirtyFields },
   } = useForm({
     resolver: zodResolver(form),
     defaultValues: defaults(initial),
   });
+  const accentColor = useWatch({ control, name: 'accentColor' });
   useUnsaved(isDirty);
   const stale = version !== initial.version;
   const submit = handleSubmit(async (values) => {
@@ -116,6 +119,29 @@ function Editor({ initial }: { initial: Settings }) {
             aria-invalid={!!errors.branding}
             {...register('branding')}
           />
+        </Field>
+        <p className="text-sm text-muted">
+          Branding changes apply only to newly issued invoices and vouchers. Previously issued
+          vouchers retain their original snapshot.
+        </p>
+        <Field label="Accent color" error={errors.accentColor?.message}>
+          <span className="flex items-center gap-3">
+            <input
+              className="control"
+              placeholder="#1D4ED8"
+              aria-invalid={!!errors.accentColor}
+              {...register('accentColor')}
+            />
+            <span
+              aria-hidden="true"
+              className="h-9 w-9 shrink-0 rounded border border-line"
+              style={{
+                backgroundColor: /^#[0-9a-fA-F]{6}$/.test(accentColor ?? '')
+                  ? accentColor
+                  : 'transparent',
+              }}
+            />
+          </span>
         </Field>
         <Field label="Time zone" error={errors.timezone?.message}>
           <input

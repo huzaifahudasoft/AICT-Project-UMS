@@ -1,6 +1,8 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
+import { useQuery } from '@tanstack/react-query';
+import { z } from 'zod';
 import {
   ArrowRight,
   CalendarClock,
@@ -14,9 +16,10 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useAccount } from '@/components/portal/shell';
 import { Dialog } from '@/components/ui/dialog';
+import { ErrorState, LoadingSkeleton } from '@/components/ui/feedback';
 import { ListPage } from '@/components/ui/list-page';
 import { RecordPage } from '@/components/ui/record-page';
-import { api, single } from '@/lib/auth/client';
+import { api, single, messageOf } from '@/lib/auth/client';
 import { policy, program, type Policy } from '@/modules/catalog/dto';
 import {
   term,
@@ -25,6 +28,7 @@ import {
   enrollmentWindow,
   type TermSearch,
   type TermDto,
+  rolloverResult,
 } from '@/modules/terms/dto';
 import { Field, useOptions } from '../catalog-ui';
 import { Confirm, Editor, State, usePlanning, type Actions } from './planning';
@@ -50,6 +54,7 @@ export function Terms({ initial, timezone }: { initial: TermSearch; timezone: st
     open(null);
   }
   const policies = useOptions('policies', policy);
+  const terms = useOptions('terms', term);
   const programs = useOptions('programs', program);
   const windows = useOptions('windows', enrollmentWindow);
   const { notice, actions, table, query, update, create } = usePlanning(
@@ -219,6 +224,7 @@ export function Terms({ initial, timezone }: { initial: TermSearch; timezone: st
           <Details
             row={target}
             revision={revision(target)}
+            targets={terms.data ?? []}
             actions={actions}
             advance={() => {
               advance(target);
@@ -237,6 +243,7 @@ export function Terms({ initial, timezone }: { initial: TermSearch; timezone: st
 function Details({
   row,
   revision,
+  targets,
   actions,
   advance,
   configure,
@@ -244,13 +251,15 @@ function Details({
 }: {
   row: TermDto;
   revision: string;
+  targets: TermDto[];
   actions: Actions;
   advance: () => void;
   configure: () => void;
   children: React.ReactNode;
 }) {
   const { auth } = useAccount();
-  const [transition, setTransition] = useState<'activate' | 'close'>();
+  const [transition, setTransition] = useState<'activate' | 'close' | 'rollover'>();
+  if (transition === 'rollover') return <Rollover row={row} targets={targets} actions={actions} />;
   if (transition)
     return (
       <Confirm
@@ -271,7 +280,7 @@ function Details({
         <p className="mt-2 text-muted">
           {transition === 'activate'
             ? `Activation locks ${revision} and the ${row.timezone} time zone. Only one term can be active.`
-            : 'Closing locks academic changes. All nonempty published sections need results and all withdrawals must be resolved. Finance and services stay open.'}
+            : 'Closing locks academic changes. All nonempty published sections need results and all withdrawals must be resolved. Draft schedules and invoices, unpublished plans and open withdrawals must also be resolved.'}
         </p>
       </Confirm>
     );
@@ -289,6 +298,16 @@ function Details({
               </p>
               <p className="mt-1 text-muted">{revision}</p>
             </div>
+            <Readiness id={row.id} />
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => {
+                setTransition('rollover');
+              }}
+            >
+              Rollover term
+            </button>
             {row.status === 'CLOSED' ? (
               children
             ) : (
@@ -337,6 +356,129 @@ function Details({
           </div>
         }
       />
+    </Dialog>
+  );
+}
+
+const readiness = z.object({
+  draftSlots: z.number(),
+  draftInvoices: z.number(),
+  unpublishedPlans: z.number(),
+  incompletePlans: z.number(),
+  openWithdrawalCases: z.number(),
+  activeEnrollments: z.number(),
+});
+function Readiness({ id }: { id: string }) {
+  const { auth } = useAccount();
+  const query = useQuery({
+    queryKey: ['term-readiness', id],
+    queryFn: async ({ signal }) =>
+      (await api(`terms/${id}/readiness`, single(readiness), { auth, signal })).data,
+  });
+  const labels = {
+    draftSlots: 'Draft slots',
+    draftInvoices: 'Draft invoices',
+    unpublishedPlans: 'Unpublished plans',
+    incompletePlans: 'Incomplete plans',
+    openWithdrawalCases: 'Open withdrawals',
+    activeEnrollments: 'Active enrollments',
+  };
+  return (
+    <section aria-label="Term readiness" className="rounded-lg border border-line p-4">
+      <h3 className="font-semibold">Term readiness</h3>
+      {query.error ? (
+        <ErrorState
+          error={query.error}
+          retry={() => {
+            void query.refetch();
+          }}
+        />
+      ) : query.data ? (
+        <dl className="mt-3 grid grid-cols-2 gap-3">
+          {Object.entries(query.data).map(([key, count]) => (
+            <div key={key}>
+              <dt className="text-muted">{labels[key as keyof typeof labels]}</dt>
+              <dd className="font-semibold">{count}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <LoadingSkeleton list />
+      )}
+    </section>
+  );
+}
+function Rollover({
+  row,
+  targets,
+  actions,
+}: {
+  row: TermDto;
+  targets: TermDto[];
+  actions: Actions;
+}) {
+  const { auth } = useAccount();
+  const [target, setTarget] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [key] = useState(() => crypto.randomUUID());
+  async function submit() {
+    setBusy(true);
+    try {
+      const { data } = await api(`terms/${row.id}/rollover`, single(rolloverResult), {
+        auth,
+        method: 'POST',
+        body: { targetTermId: target },
+        idempotencyKey: key,
+      });
+      actions.saved(`Rollover complete: ${String(data.copied)} draft offerings cloned.`);
+    } catch (err) {
+      setError(messageOf(err));
+      setBusy(false);
+    }
+  }
+  return (
+    <Dialog title="Rollover term" close={actions.close} busy={busy}>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void submit();
+        }}
+        className="grid gap-4"
+      >
+        <p className="text-sm text-muted">
+          Only the policy link and draft offerings are copied. No enrollments, slots, attendance,
+          marks, results, invoices, receipts, cases or QA responses are copied.
+        </p>
+        <label className="field">
+          Target draft term
+          <select
+            className="control"
+            required
+            value={target}
+            onChange={(event) => {
+              setTarget(event.target.value);
+            }}
+          >
+            <option value="">Choose target term</option>
+            {targets
+              .filter((term) => term.status === 'DRAFT' && term.id !== row.id)
+              .map((term) => (
+                <option key={term.id} value={term.id}>
+                  {term.code}
+                </option>
+              ))}
+          </select>
+        </label>
+        {error && (
+          <p role="alert" className="feedback">
+            {error}
+          </p>
+        )}
+        <button className="primary" disabled={busy || !target} type="submit">
+          {busy ? 'Rolling over…' : 'Rollover term'}
+        </button>
+      </form>
     </Dialog>
   );
 }
