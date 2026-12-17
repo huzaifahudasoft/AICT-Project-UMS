@@ -32,6 +32,7 @@ function view(row: Case, student: boolean) {
     status: row.status,
     version: row.version,
     createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
     enrollmentId: row.enrollmentId ? String(row.enrollmentId) : null,
     changes: row.changes ?? null,
     ...(!student && {

@@ -97,11 +97,13 @@ export const deskTools = {
 export const deskRoute = (grant: StaffGrant) =>
   grant === 'registry.read'
     ? '/staff/registry'
-    : grant === 'finance.draft' || grant === 'finance.post'
-      ? '/staff/finance'
-      : grant === 'calendar.draft'
-        ? '/staff/calendar'
-        : `/staff?tool=${grant}`;
+    : grant === 'cases.triage'
+      ? '/staff/cases'
+      : grant === 'finance.draft' || grant === 'finance.post'
+        ? '/staff/finance'
+        : grant === 'calendar.draft'
+          ? '/staff/calendar'
+          : `/staff?tool=${grant}`;
 
 type Route = { href: string; title: string; Icon: LucideIcon; capability: string };
 const routes: Record<Role, Route[]> = {
@@ -128,7 +130,12 @@ const routes: Record<Role, Route[]> = {
     { href: '/admin/results', title: 'Results', Icon: GraduationCap, capability: 'catalog.manage' },
     { href: '#enrollment', title: 'Enrollment', Icon: BookOpen, capability: 'catalog.manage' },
     { href: '/admin/finance', title: 'Finance', Icon: Wallet, capability: 'finance.issue' },
-    { href: '#approvals', title: 'Approvals', Icon: ClipboardCheck, capability: 'cases.decide' },
+    {
+      href: '/admin/cases',
+      title: 'Service cases',
+      Icon: ClipboardCheck,
+      capability: 'cases.decide',
+    },
     { href: '/admin/settings', title: 'Settings', Icon: Settings, capability: 'catalog.manage' },
   ],
   TEACHER: [
@@ -186,6 +193,7 @@ const routes: Record<Role, Route[]> = {
     },
     { href: '/student/results', title: 'Results', Icon: GraduationCap, capability: 'results.self' },
     { href: '/student/finance', title: 'Fees', Icon: Wallet, capability: 'invoices.self' },
+    { href: '/student/cases', title: 'Service cases', Icon: Inbox, capability: 'cases.submit' },
     { href: '#notices', title: 'Notices', Icon: Megaphone, capability: 'notifications.self' },
   ],
   STAFF: [
