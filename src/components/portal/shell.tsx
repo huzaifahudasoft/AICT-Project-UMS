@@ -108,6 +108,8 @@ export const deskRoute = (grant: StaffGrant) =>
 type Route = { href: string; title: string; Icon: LucideIcon; capability: string };
 const routes: Record<Role, Route[]> = {
   ADMIN: [
+    { href: '/admin/reports', title: 'Reports', Icon: ClipboardList, capability: 'catalog.manage' },
+    { href: '/admin/audit', title: 'Audit logs', Icon: ClipboardList, capability: 'audit.read' },
     {
       href: '/admin/announcements',
       title: 'Announcements',
@@ -151,6 +153,12 @@ const routes: Record<Role, Route[]> = {
     { href: '/admin/settings', title: 'Settings', Icon: Settings, capability: 'catalog.manage' },
   ],
   TEACHER: [
+    {
+      href: '/teacher/reports',
+      title: 'Reports',
+      Icon: ClipboardList,
+      capability: 'sections.assigned',
+    },
     {
       href: '/teacher/announcements',
       title: 'Announcements',
@@ -233,6 +241,7 @@ const routes: Record<Role, Route[]> = {
     { href: '#notices', title: 'Notices', Icon: Megaphone, capability: 'notifications.self' },
   ],
   STAFF: [
+    { href: '/staff/reports', title: 'Reports', Icon: ClipboardList, capability: 'reports.staff' },
     {
       href: '/staff/announcements',
       title: 'Announcements',
@@ -322,7 +331,14 @@ function Navigation({
       <div className="flex flex-1 flex-col gap-1 px-3 py-7">
         <p className={`nav-label ${text}`}>{roleLabels[user.role]} portal</p>
         {links
-          .filter((link) => user.capabilities.includes(link.capability))
+          .filter((link) =>
+            link.capability === 'reports.staff'
+              ? !!user.departmentId &&
+                ['registry.read', 'cases.triage', 'finance.draft', 'finance.post'].some((grant) =>
+                  user.capabilities.includes(grant),
+                )
+              : user.capabilities.includes(link.capability),
+          )
           .map(({ href, title, Icon }) => {
             const target = href.startsWith('#')
               ? `${overview}${href}`
