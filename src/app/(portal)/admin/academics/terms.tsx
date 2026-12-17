@@ -262,6 +262,7 @@ function Details({
             auth,
             method: 'POST',
             version: row.version,
+            ...(transition === 'close' && { idempotencyKey: crypto.randomUUID() }),
           });
           return `${data.code} was ${data.status === 'ACTIVE' ? 'activated' : 'closed'}.`;
         }}

@@ -124,7 +124,7 @@ const band = z.strictObject({
 });
 export const policyCreate = z.strictObject({
   code,
-  threshold: percent,
+  threshold: percent.refine((value) => new Decimal(value).gte(1), 'Threshold must be at least 1.'),
   creditCap: z.int().min(1).max(30),
   qaMinimum: z.int().min(5),
   bands: z
@@ -177,6 +177,10 @@ const contact = z.strictObject({
 });
 export const settingsInput = z.strictObject({
   branding: plain(120),
+  accentColor: z
+    .string()
+    .regex(/^#[0-9a-fA-F]{6}$/, 'Use a six-digit hex color.')
+    .optional(),
   timezone,
   serviceCategories: z.array(plain(100)).min(1, 'Add a service category.').max(100),
   contact,

@@ -58,7 +58,7 @@ export const defaultSettings = settingsInput.parse({
 
 const settingValues = settingsInput.shape;
 export const settingSchema = baseSchema('settings', {
-  key: oneOf(['branding', 'timezone', 'serviceCategories', 'contact']),
+  key: oneOf(['branding', 'accentColor', 'timezone', 'serviceCategories', 'contact']),
   value: {
     type: Schema.Types.Mixed,
     required: true,

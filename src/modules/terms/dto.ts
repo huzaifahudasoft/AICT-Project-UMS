@@ -113,3 +113,10 @@ export function planningQuery(filters: TermSearch | OfferingSearch, tab?: 'terms
   }
   return `?${params.toString()}`;
 }
+
+export const rolloverInput = z.strictObject({ targetTermId: objectId });
+export const rolloverResult = z.strictObject({
+  id: objectId,
+  sourceTermId: objectId,
+  copied: z.int().nonnegative(),
+});

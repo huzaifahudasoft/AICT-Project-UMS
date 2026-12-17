@@ -1,14 +1,17 @@
 import 'server-only';
-import { mongo, Types, type ClientSession, type InferSchemaType } from 'mongoose';
+import mongoose, { mongo, Types, type ClientSession, type InferSchemaType } from 'mongoose';
 import type { DocumentId } from '@/lib/db';
 import { withTransaction } from '@/lib/db/transaction';
-import { AppError } from '@/lib/http/errors';
+import { models as db } from '@/lib/db/modelRegistry';
+import { AppError, DependencyConflict } from '@/lib/http/errors';
+import { idempotentCreate } from '@/lib/http/idempotency';
 import { utcToCampus } from '@/lib/time';
 import { lockIdentity } from '@/modules/auth/repo';
 import type { Principal } from '@/modules/auth/service';
 import { checkVersion, requireManager } from '@/modules/catalog/policy';
 import { getSettings } from '@/modules/catalog/service';
 import { program } from '@/modules/users/repo';
+import { rolloverResult, term as termSchemaDto } from './dto';
 import type {
   Advancement,
   OfferingCreate,
@@ -22,14 +25,7 @@ import type {
   WindowSearch,
   WindowWrite,
 } from './dto';
-import {
-  invalid,
-  offeringScope,
-  requireComplete,
-  visibleTerms,
-  windowScope,
-  windowStatus,
-} from './policy';
+import { invalid, offeringScope, visibleTerms, windowScope, windowStatus } from './policy';
 import * as repo from './repo';
 import type { offeringSchema, termSchema, windowSchema } from './schema';
 
@@ -186,26 +182,59 @@ export function activateTerm(cmd: Command, id: string) {
     true,
   );
 }
-export function closeTerm(cmd: Command, id: string) {
+export async function closeTerm(cmd: Command, id: string, key: string | null) {
+  requireManager(cmd.actor);
+  const attempt = idempotentCreate(
+    cmd.actor.user._id,
+    `/api/v1/terms/${id}/close`,
+    key,
+    { version: cmd.version ?? null },
+    termSchemaDto,
+    200,
+  );
+  const replay = await attempt.replay();
+  if (replay) return replay;
   return write(
     cmd,
     id,
     async (session, audit) => {
+      const old = await attempt.replay(session);
+      if (old) return old;
       const row = await repo.editableTerm(id, session);
-      if (cmd.version !== undefined) checkVersion(row.version, cmd.version);
+      checkVersion(row.version, cmd.version);
       if (row.status !== 'ACTIVE')
         throw new AppError('CONFLICT', 'Only active terms can be closed.');
+      const counts = await repo.readiness(row._id, session);
       const { missing, pending } = await repo.closureBlockers(row._id, session);
-      requireComplete(missing, pending);
+      const blockers = {
+        ...counts,
+        missingResults: missing.reduce((n, item) => n + item.count, 0),
+        pendingWithdrawals: pending.length,
+      };
+      if (
+        counts.draftSlots ||
+        counts.draftInvoices ||
+        counts.unpublishedPlans ||
+        counts.openWithdrawalCases ||
+        blockers.missingResults ||
+        blockers.pendingWithdrawals
+      )
+        throw new DependencyConflict(
+          'Cannot close this term until its blockers are resolved.',
+          blockers,
+        );
       row.status = 'CLOSED';
+      row.closedAt = mongoose.now();
+      row.closedBy = cmd.actor.user._id;
       row.version++;
       await row.save({ session });
-      await audit('terms', row, 'close', { status: row.status });
-      return termDto(row);
+      await audit('terms', row, 'close', { status: row.status, policyId: String(row.policyId) });
+      return attempt.save(termDto(row), cmd.requestId, session);
     },
     true,
   );
 }
+
 async function requireProgram(id: string, session: ClientSession, semesterNo?: number) {
   const row = await program(id, session);
   if (!row) invalid('programId', 'Select an active program.');
@@ -348,5 +377,87 @@ export function upsertWindow(cmd: Command<WindowWrite>) {
       closesAt,
     });
     return { data: windowDto(row, term, new Date()), created };
+  });
+}
+
+export async function termReadiness(actor: Principal, id: string) {
+  requireManager(actor);
+  const term = await db.terms.findById(id, '_id').lean();
+  if (!term) throw new AppError('NOT_FOUND');
+  return repo.readiness(term._id);
+}
+
+export async function rolloverTerm(
+  cmd: Command<{ targetTermId: string }>,
+  id: string,
+  key: string | null,
+) {
+  requireManager(cmd.actor);
+  const { targetTermId } = cmd.input;
+  const attempt = idempotentCreate(
+    cmd.actor.user._id,
+    `/api/v1/terms/${id}/rollover`,
+    key,
+    cmd.input,
+    rolloverResult,
+    200,
+  );
+  const old = await attempt.replay();
+  if (old) return old;
+  if (id === targetTermId) throw new AppError('CONFLICT', 'Choose a different target term.');
+  return withTransaction(async (session) => {
+    for (const termId of [id, targetTermId].sort()) await repo.lockTerm(termId, session);
+    await lockIdentity(cmd.actor, session);
+    const replay = await attempt.replay(session);
+    if (replay) return replay;
+    const source = await db.terms.findById(id).session(session).lean();
+    const target = await db.terms.findById(targetTermId).session(session);
+    if (!source || !target) throw new AppError('NOT_FOUND');
+    if (target.status !== 'DRAFT')
+      throw new AppError('CONFLICT', 'The target term must be a draft.');
+    if (await db.offerings.exists({ termId: target._id }).session(session))
+      throw new AppError('CONFLICT', 'The target term must not contain offerings.');
+    if (await db.results.exists({ termId: target._id }).session(session))
+      throw new AppError('CONFLICT', 'The target term contains historical results.');
+    const offerings = await db.offerings
+      .find({ termId: source._id, status: { $ne: 'ARCHIVED' } })
+      .session(session)
+      .lean();
+    for (const row of offerings) {
+      const conflict = await db.offerings
+        .exists({
+          termId: target._id,
+          courseId: row.courseId,
+          programId: row.programId,
+          section: row.section,
+        })
+        .session(session);
+      if (conflict) throw new AppError('CONFLICT', 'The target contains a conflicting offering.');
+      await new db.offerings({
+        termId: target._id,
+        courseId: row.courseId,
+        programId: row.programId,
+        departmentId: row.departmentId,
+        semesterNo: row.semesterNo,
+        teacherId: row.teacherId,
+        section: row.section,
+        capacity: row.capacity,
+        credits: row.credits,
+        occupied: 0,
+        status: 'DRAFT',
+      }).save({ session });
+    }
+    target.policyId = source.policyId;
+    target.version++;
+    await target.save({ session });
+    await repo.auditor(session, cmd.actor.user._id, cmd.requestId)('terms', target, 'rollover', {
+      sourceTermId: id,
+      copied: offerings.length,
+    });
+    return attempt.save(
+      { id: targetTermId, sourceTermId: id, copied: offerings.length },
+      cmd.requestId,
+      session,
+    );
   });
 }

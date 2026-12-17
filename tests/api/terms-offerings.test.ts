@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import mongoose, { Types } from 'mongoose';
 import { beforeAll, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -41,11 +42,14 @@ async function action(
     activate: '/activate',
     close: '/close',
   }[name];
+  if (name === 'close' && version === undefined)
+    version = (await db.terms.findById(id).lean())?.version;
   const req = await request(`${prefix}/${id}${suffix}`, user, {
     method: name === 'edit' ? 'PATCH' : 'POST',
     body,
     ...versionHeader(version),
   });
+  if (name === 'close') req.headers.set('Idempotency-Key', randomUUID());
   return actions[name](req, params(id));
 }
 async function result(response: Promise<Response>, status = 200) {
@@ -237,7 +241,7 @@ it('blocks closure on missing current results or any open withdrawal; freezes ac
   });
   const both = await result(attempt(), 409);
   expect(both).toMatchObject(counts(1, 1));
-  expect(JSON.stringify(both)).toMatch(/EE201.*WITH-08/);
+  expect(JSON.stringify(both)).not.toMatch(/EE201|WITH-08|case details/);
   await db.results.updateOne({ _id: release._id }, { $set: { current: true } });
   for (const status of ['PENDING', 'REVIEW', 'FORWARDED'] as const) {
     await db.cases.updateOne({ _id: withdrawal._id }, { $set: { status } });
@@ -245,6 +249,12 @@ it('blocks closure on missing current results or any open withdrawal; freezes ac
   }
   expect(await db.audit.countDocuments({ action: 'terms.close', entityId: f.term._id })).toBe(0);
   await db.cases.updateOne({ _id: withdrawal._id }, { $set: { status: 'REJECTED' } });
+  const plan = await db.plans.create({
+    offeringId: f.ee._id,
+    status: 'PUBLISHED',
+    publicationNo: 1,
+    items: [{ key: 'final', name: 'Final', group: 'FINAL', weight: '100', maximum: '100' }],
+  });
   try {
     expect(await single(attempt(), dto.term)).toMatchObject({ status: 'CLOSED', version: 2 });
     for (const response of [
@@ -263,6 +273,7 @@ it('blocks closure on missing current results or any open withdrawal; freezes ac
       await db.cases.countDocuments({ type: 'INFO_CORRECTION', status: 'PENDING' }),
     ).toBeGreaterThan(0);
   } finally {
+    await db.plans.deleteOne({ _id: plan._id });
     await db.terms.updateOne(
       { _id: f.term._id },
       { $set: { status: 'ACTIVE', version: f.term.version } },

@@ -260,3 +260,61 @@ export async function checkSchedule(
       'Every scheduled room must be active and have enough seats for this capacity.',
     );
 }
+
+export async function readiness(termId: DocumentId, session: ClientSession | null = null) {
+  const sections = await db.offerings.find({ termId }, '_id status').session(session).lean();
+  const ids = sections.map((row) => row._id);
+  const enrollments = await db.enrollments
+    .find({ termId, status: 'ENROLLED' }, '_id offeringId')
+    .session(session)
+    .lean();
+  const plans = await db.plans
+    .find({ offeringId: { $in: ids } }, 'offeringId status items.key')
+    .session(session)
+    .lean();
+  const marks = await db.marks
+    .find(
+      { offeringId: { $in: ids }, enrollmentId: { $in: enrollments.map((row) => row._id) } },
+      'enrollmentId itemKey',
+    )
+    .session(session)
+    .lean();
+  const markKeys = new Set(marks.map((row) => `${String(row.enrollmentId)}:${row.itemKey}`));
+  const activeSections = sections.filter((section) =>
+    enrollments.some((row) => row.offeringId.equals(section._id)),
+  );
+  const unpublishedPlans =
+    plans.filter((plan) => plan.status !== 'PUBLISHED').length +
+    activeSections.filter(
+      (section) =>
+        section.status === 'PUBLISHED' &&
+        !plans.some((plan) => plan.offeringId.equals(section._id)),
+    ).length;
+  const incompletePlans = activeSections.filter((section) => {
+    const plan = plans.find((row) => row.offeringId.equals(section._id));
+    if (!plan || !plan.items.length) return true;
+    return enrollments
+      .filter((row) => row.offeringId.equals(section._id))
+      .some((row) => plan.items.some((item) => !markKeys.has(`${String(row._id)}:${item.key}`)));
+  }).length;
+  const draftSlots = await db.slots.countDocuments({ termId, status: 'DRAFT' }).session(session);
+  const draftInvoices = await db.invoices
+    .countDocuments({ termId, state: 'DRAFT' })
+    .session(session);
+  const enrollmentIds = await db.enrollments.distinct('_id', { termId }).session(session);
+  const openWithdrawalCases = await db.cases
+    .countDocuments({
+      type: 'WITHDRAWAL',
+      status: { $in: ['PENDING', 'REVIEW', 'FORWARDED', 'NEEDS_INFO'] },
+      enrollmentId: { $in: enrollmentIds },
+    })
+    .session(session);
+  return {
+    draftSlots,
+    draftInvoices,
+    unpublishedPlans,
+    incompletePlans,
+    openWithdrawalCases,
+    activeEnrollments: enrollments.length,
+  };
+}

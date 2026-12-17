@@ -7,6 +7,7 @@ import {
   localDate,
   namedIndex,
   oneOf,
+  optionalRef,
   ref,
   text,
   timeWindow,
@@ -19,6 +20,8 @@ export const termSchema = baseSchema('terms', {
   timezone: { ...text, validate: isTimeZone },
   policyId: ref('policies'),
   status: oneOf(['DRAFT', 'ACTIVE', 'CLOSED']),
+  closedAt: Date,
+  closedBy: optionalRef('users'),
 });
 termSchema.path('endDate').validate(function (this: { startDate: string }, end: string) {
   return end >= this.startDate;

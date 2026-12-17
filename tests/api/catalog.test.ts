@@ -290,7 +290,7 @@ it('allocates immutable sequential revisions without changing the active term po
     .lean()
     .orFail();
   const next = await Promise.all(
-    [scale, { ...scale, threshold: 0 }].map((input) => single(post('policies', input), dto.policy)),
+    [scale, { ...scale, threshold: 1 }].map((input) => single(post('policies', input), dto.policy)),
   );
   expect(next.map((p) => p.revision).sort()).toEqual([2, 3]);
   expect(next[0]).toMatchObject({

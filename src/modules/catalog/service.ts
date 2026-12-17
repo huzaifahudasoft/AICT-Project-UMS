@@ -4,6 +4,7 @@ import { mongo, type ClientSession, type InferSchemaType } from 'mongoose';
 import { z } from 'zod';
 import type { DocumentId } from '@/lib/db';
 import { AppError } from '@/lib/http/errors';
+import { models as db } from '@/lib/db/modelRegistry';
 import { identityWrite } from '@/modules/auth/repo';
 import type { Principal } from '@/modules/auth/service';
 import {
@@ -258,6 +259,9 @@ export async function getSettings(session: ClientSession | null = null): Promise
   const contact = contactFields.safeParse(values.get('contact')).data;
   return {
     branding: branding.safeParse(values.get('branding')).data ?? defaultSettings.branding,
+    ...(settingsInput.shape.accentColor.safeParse(values.get('accentColor')).data && {
+      accentColor: settingsInput.shape.accentColor.parse(values.get('accentColor')),
+    }),
     timezone: timezone.safeParse(values.get('timezone')).data ?? defaultSettings.timezone,
     serviceCategories:
       serviceCategories.safeParse(values.get('serviceCategories')).data ??
@@ -276,14 +280,26 @@ export function editSettings(
   version: number | undefined,
   requestId: string,
 ) {
-  return change(actor, requestId, async (session, audit) => {
+  return change(actor, requestId, async (session) => {
     const current = await getSettings(session);
     if (version !== undefined) checkVersion(current.version, version);
     for (const key of settingsInput.keyof().options) {
       if (input[key] === undefined) continue;
       const value = key === 'contact' ? { ...current.contact, ...input.contact } : input[key];
       const row = await repo.putSetting(key, value, actor.user._id, session);
-      await audit('settings', row, 'update', [key]);
+      await new db.audit({
+        actorId: actor.user._id,
+        requestId,
+        entity: 'settings',
+        entityId: row._id,
+        action: 'settings.update',
+        sanitizedDiff: {
+          fields: [key],
+          version: row.version,
+          before: key === 'contact' ? '[REDACTED]' : (current[key] ?? null),
+          after: key === 'contact' ? '[REDACTED]' : value,
+        },
+      }).save({ session });
     }
     return getSettings(session);
   });
