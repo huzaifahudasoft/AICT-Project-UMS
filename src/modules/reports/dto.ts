@@ -116,3 +116,24 @@ export type TermOption = z.infer<typeof term>;
 export type SessionItem = z.infer<typeof session>;
 export type Queue = z.infer<typeof queue>;
 export type Attendance = z.infer<typeof attendance>;
+
+export const reportKind = z.enum([
+  'enrollment',
+  'attendance-risk',
+  'results-distribution',
+  'finance-aging',
+  'cases',
+  'qa-participation',
+]);
+export const reportQuery = z
+  .strictObject({
+    termId: objectId.optional(),
+    departmentId: objectId.optional(),
+    offeringId: objectId.optional(),
+    from: z.iso.date().optional(),
+    to: z.iso.date().optional(),
+  })
+  .refine((v) => !v.from || !v.to || v.from <= v.to, {
+    path: ['to'],
+    error: 'End date must follow start date.',
+  });

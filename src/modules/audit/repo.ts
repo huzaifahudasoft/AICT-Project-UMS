@@ -1,6 +1,2 @@
-import type { AuditScope } from './policy';
-import type { AuditProjection } from './schema';
-
-export interface AuditRepository {
-  entityHistory(scope: AuditScope): Promise<readonly AuditProjection[]>;
-}
+import 'server-only';
+export { models as db } from '@/lib/db/modelRegistry';

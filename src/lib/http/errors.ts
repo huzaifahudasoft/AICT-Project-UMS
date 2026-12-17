@@ -1,5 +1,6 @@
 const problems = {
   BAD_REQUEST: [400, 'Malformed request.'],
+  EXPORT_TOO_LARGE: [413, 'Export exceeds the synchronous row limit.'],
   UNAUTHENTICATED: [401, 'Sign in to continue.'],
   FORBIDDEN: [403, 'Access denied.'],
   NOT_FOUND: [404, 'Record not found.'],
