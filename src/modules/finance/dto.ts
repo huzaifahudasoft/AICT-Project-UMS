@@ -89,3 +89,9 @@ export const invoiceSearch = paging.omit({ q: true }).extend({
   departmentId: objectId.optional(),
   state: z.enum(['DRAFT', 'ISSUED', 'VOID']).optional(),
 });
+export const receiptPost = z.strictObject({
+  reference: z.string().trim().min(1).max(120).toUpperCase(),
+  amountMinor: money,
+  paidOn: date,
+});
+export const receiptReverse = z.strictObject({ reason: z.string().trim().min(1).max(2000) });

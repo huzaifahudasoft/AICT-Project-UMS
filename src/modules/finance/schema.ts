@@ -64,6 +64,7 @@ export const receiptSchema = baseSchema('receipts', {
   reversedAt: Date,
   reversedBy: optionalRef('users'),
   reason: String,
+  reversalReason: String,
 });
 namedIndex(receiptSchema, { reference: 1 }, { unique: true });
 namedIndex(receiptSchema, { invoiceId: 1, sequence: 1 }, { unique: true });

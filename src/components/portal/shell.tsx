@@ -97,9 +97,11 @@ export const deskTools = {
 export const deskRoute = (grant: StaffGrant) =>
   grant === 'registry.read'
     ? '/staff/registry'
-    : grant === 'calendar.draft'
-      ? '/staff/calendar'
-      : `/staff?tool=${grant}`;
+    : grant === 'finance.draft' || grant === 'finance.post'
+      ? '/staff/finance'
+      : grant === 'calendar.draft'
+        ? '/staff/calendar'
+        : `/staff?tool=${grant}`;
 
 type Route = { href: string; title: string; Icon: LucideIcon; capability: string };
 const routes: Record<Role, Route[]> = {
@@ -125,7 +127,7 @@ const routes: Record<Role, Route[]> = {
     },
     { href: '/admin/results', title: 'Results', Icon: GraduationCap, capability: 'catalog.manage' },
     { href: '#enrollment', title: 'Enrollment', Icon: BookOpen, capability: 'catalog.manage' },
-    { href: '#fees', title: 'Finance', Icon: Wallet, capability: 'finance.issue' },
+    { href: '/admin/finance', title: 'Finance', Icon: Wallet, capability: 'finance.issue' },
     { href: '#approvals', title: 'Approvals', Icon: ClipboardCheck, capability: 'cases.decide' },
     { href: '/admin/settings', title: 'Settings', Icon: Settings, capability: 'catalog.manage' },
   ],
@@ -183,7 +185,7 @@ const routes: Record<Role, Route[]> = {
       capability: 'attendance.self',
     },
     { href: '/student/results', title: 'Results', Icon: GraduationCap, capability: 'results.self' },
-    { href: '#fees', title: 'Fees', Icon: Wallet, capability: 'invoices.self' },
+    { href: '/student/finance', title: 'Fees', Icon: Wallet, capability: 'invoices.self' },
     { href: '#notices', title: 'Notices', Icon: Megaphone, capability: 'notifications.self' },
   ],
   STAFF: [
@@ -286,7 +288,7 @@ function Navigation({
                 : href;
             return (
               <Link
-                key={href}
+                key={`${href}-${title}`}
                 href={target}
                 title={title}
                 className={item}

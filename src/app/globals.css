@@ -274,3 +274,15 @@ body:has(dialog[open]) {
     display: block;
   }
 }
+
+@media print {
+  .voucher,
+  .voucher table {
+    background: white !important;
+    color: black !important;
+  }
+  .voucher th,
+  .voucher td {
+    border: 1px solid #333;
+  }
+}

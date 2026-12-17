@@ -16,6 +16,8 @@ import {
   invoiceIssue,
   invoiceSearch,
   invoiceVoid,
+  receiptPost,
+  receiptReverse,
   templateCreate,
   templateSearch,
 } from './dto';
@@ -147,7 +149,10 @@ async function project(row: Invoice, session: ClientSession | null = null) {
     netPaidMinor: paid,
     balanceMinor: row.totalMinor - paid,
     paymentStatus: row.state === 'DRAFT' ? null : allocations.paymentStatus,
-    installmentAllocations: allocations.installments,
+    installmentAllocations: allocations.installments.map((item) => ({
+      ...item,
+      paymentStatus: item.paidMinor === 0 ? 'UNPAID' : item.balanceMinor === 0 ? 'PAID' : 'PARTIAL',
+    })),
     overdue:
       row.state === 'ISSUED' &&
       allocations.installments.some((i) => today > i.dueDate && i.balanceMinor > 0),
@@ -396,5 +401,157 @@ export async function getInvoiceDetail(actor: Principal, id: string) {
   }
   const row = await db.invoices.findOne({ ...scope, _id: id }).lean();
   if (!row) throw new AppError('NOT_FOUND');
-  return project(row);
+  const receipts = await db.receipts.find({ invoiceId: row._id }).sort({ sequence: 1 }).lean();
+  return {
+    ...(await project(row)),
+    receipts: receipts.map((r) => ({
+      id: String(r._id),
+      reference: r.reference,
+      amountMinor: r.amountMinor,
+      paidOn: r.paidOn,
+      sequence: r.sequence,
+      reversedAt: r.reversedAt?.toISOString() ?? null,
+      reversedBy: r.reversedBy ? String(r.reversedBy) : null,
+      reversalReason: r.reversalReason ?? r.reason ?? null,
+    })),
+  };
+}
+
+const receiptResponse = z.object({ id: z.string(), invoice: z.record(z.string(), z.unknown()) });
+async function recoverReceipt<T>(
+  error: unknown,
+  attempt: { replay(): Promise<T | undefined> },
+): Promise<T> {
+  if (
+    error instanceof mongo.MongoError &&
+    (error.hasErrorLabel('UnknownTransactionCommitResult') ||
+      (error instanceof mongo.MongoServerError && error.code === 11000))
+  ) {
+    const saved = await attempt.replay();
+    if (saved) return saved;
+  }
+  throw error;
+}
+export async function postReceipt(
+  { actor, input, requestId }: Cmd<z.infer<typeof receiptPost>>,
+  id: string,
+  key: string | null,
+) {
+  const dept = financeDepartment(actor, 'finance.post');
+  const current = await invoice(id);
+  if (dept && dept !== String(current.departmentId)) throw new AppError('FORBIDDEN');
+  const attempt = idempotentCreate(
+    actor.user._id,
+    `/api/v1/invoices/${id}/receipts`,
+    key,
+    input,
+    receiptResponse,
+  );
+  const old = await attempt.replay();
+  if (old) return old;
+  try {
+    return await withTransaction(async (session) => {
+      await lockTerm(String(current.termId), session);
+      await lockIdentity(actor, session);
+      const replay = await attempt.replay(session);
+      if (replay) return replay;
+      const row = await invoice(id, session);
+      if (dept && dept !== String(row.departmentId)) throw new AppError('FORBIDDEN');
+      if (row.state !== 'ISSUED' || !row.issuedAt) throw new AppError('CONFLICT');
+      const today = utcToCampus(new Date()).date;
+      if (input.paidOn > today || input.paidOn < utcToCampus(row.issuedAt).date)
+        throw new AppError('VALIDATION_FAILED', 'Payment date must be between issuance and today.');
+      const paid = await netPaid(id, session);
+      if (input.amountMinor > row.totalMinor - paid) throw new AppError('OVERPAYMENT');
+      if (await db.receipts.exists({ reference: input.reference }).session(session))
+        throw new AppError('DUPLICATE');
+      const latest = await db.receipts
+        .findOne({ invoiceId: row._id }, 'sequence')
+        .sort({ sequence: -1 })
+        .session(session)
+        .lean();
+      const receipt = await new db.receipts({
+        invoiceId: row._id,
+        ...input,
+        postedBy: actor.user._id,
+        sequence: (latest?.sequence ?? 0) + 1,
+      }).save({ session });
+      await audit(session, actor, requestId, 'receipts', receipt._id, 'finance.receipt.post', {
+        invoiceId: id,
+        reference: input.reference,
+        amountMinor: input.amountMinor,
+      });
+      await new db.outbox({
+        eventKey: `receipt-posted:${String(receipt._id)}`,
+        kind: 'RECEIPT_POSTED',
+        resourceId: receipt._id,
+        recipientIds: [row.studentId],
+        state: 'PENDING',
+        attempts: 0,
+        nextRunAt: new Date(),
+      }).save({ session });
+      return attempt.save(
+        { id: String(receipt._id), invoice: await project(row, session) },
+        requestId,
+        session,
+      );
+    });
+  } catch (error) {
+    return recoverReceipt(error, attempt);
+  }
+}
+export async function reverseReceipt(
+  { actor, input, requestId }: Cmd<z.infer<typeof receiptReverse>>,
+  id: string,
+  key: string | null,
+) {
+  requireFinanceAdmin(actor);
+  const attempt = idempotentCreate(
+    actor.user._id,
+    `/api/v1/receipts/${id}/reverse`,
+    key,
+    input,
+    receiptResponse,
+    200,
+  );
+  const old = await attempt.replay();
+  if (old) return old;
+  const existing = await db.receipts.findById(id).lean();
+  if (!existing) throw new AppError('NOT_FOUND');
+  const current = await invoice(String(existing.invoiceId));
+  try {
+    return await withTransaction(async (session) => {
+      await lockTerm(String(current.termId), session);
+      await lockIdentity(actor, session);
+      const replay = await attempt.replay(session);
+      if (replay) return replay;
+      const receipt = await db.receipts.findById(id).session(session);
+      if (!receipt) throw new AppError('NOT_FOUND');
+      if (receipt.reversedAt) throw new AppError('CONFLICT');
+      const row = await invoice(String(receipt.invoiceId), session);
+      receipt.set({
+        reversedAt: new Date(),
+        reversedBy: actor.user._id,
+        reversalReason: input.reason,
+        version: receipt.version + 1,
+      });
+      await receipt.save({ session });
+      await audit(session, actor, requestId, 'receipts', receipt._id, 'finance.receipt.reverse', {
+        invoiceId: String(row._id),
+        reason: input.reason,
+      });
+      await new db.outbox({
+        eventKey: `receipt-reversed:${id}`,
+        kind: 'RECEIPT_REVERSED',
+        resourceId: receipt._id,
+        recipientIds: [row.studentId],
+        state: 'PENDING',
+        attempts: 0,
+        nextRunAt: new Date(),
+      }).save({ session });
+      return attempt.save({ id, invoice: await project(row, session) }, requestId, session);
+    });
+  } catch (error) {
+    return recoverReceipt(error, attempt);
+  }
 }
