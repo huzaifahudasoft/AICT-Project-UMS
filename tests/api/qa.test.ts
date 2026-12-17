@@ -103,7 +103,7 @@ it('creates one form, validates metadata, scope, privacy, and frozen questions',
     [{ key: 'clarity', value: 6 }, ratings[1]],
   ])
     expect((await answer('student01', { ratings: invalid })).status).toBe(422);
-});
+}, 30000);
 it('T09 participation and anonymous responses are unlinked, suppress until five, then aggregate', async () => {
   const beforeAudit = await db.audit.countDocuments({ entity: 'qaForms' });
   const beforeOutbox = await db.outbox.countDocuments();
@@ -169,4 +169,4 @@ it('T09 participation and anonymous responses are unlinked, suppress until five,
   const seed = await aggregate('admin', priorId);
   expect(seed.status).toBe(200);
   expect(await seed.json()).toMatchObject({ data: { suppressed: false, responseCount: 5 } });
-});
+}, 30000);

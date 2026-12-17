@@ -219,6 +219,7 @@ test('Admin quick-create gives new Staff contact guidance but no delegated queue
   await page.getByRole('button', { name: 'Open menu' }).click();
   await expect(page.getByRole('navigation', { name: 'Portal' }).getByRole('link')).toHaveText([
     'Overview',
+    'Announcements',
     'My profile',
     'Change password',
   ]);

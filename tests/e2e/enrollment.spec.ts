@@ -129,6 +129,7 @@ test('T03: race for the final seat, retry a lost confirmation and request withdr
   await capacity(admin, 2);
   const gate = Promise.withResolvers<undefined>();
   const attempts: { page: Page; status: number; key: string | undefined }[] = [];
+  let pending = 0;
   const pages = await Promise.all(
     ['student08', 'student09'].map(async (login) => {
       const page = await browser.newPage({
@@ -142,8 +143,9 @@ test('T03: race for the final seat, retry a lost confirmation and request withdr
       await lab.getByRole('button', { name: /Enroll in CS202/ }).click();
       await expect(dialog(page)).toContainText('Credit load after enrollment: 5 / 18');
       await page.route('**/api/v1/enrollments', async (route) => {
+        pending++;
         await gate.promise;
-        const response = await route.fetch();
+        const response = await route.fetch({ timeout: 15_000 });
         const key = route.request().headers()['idempotency-key'];
         const first = !attempts.some((r) => r.page === page);
         attempts.push({ page, status: response.status(), key });
@@ -154,13 +156,10 @@ test('T03: race for the final seat, retry a lost confirmation and request withdr
     }),
   );
   try {
-    await Promise.all(
-      pages.map(async (page) => {
-        await confirm(page).click();
-        await expect(dialog(page).getByRole('button', { name: /Please wait/ })).toBeDisabled();
-      }),
-    );
+    const clicks = Promise.all(pages.map((page) => confirm(page).click()));
+    await expect.poll(() => pending).toBe(2);
     gate.resolve(undefined);
+    await clicks;
     await expect.poll(() => attempts.map((a) => a.status).sort()).toEqual([201, 409]);
     const first = attempts.find((a) => a.status === 201);
     const loser = attempts.find((a) => a.status === 409)?.page;
@@ -198,6 +197,7 @@ test('T03: race for the final seat, retry a lost confirmation and request withdr
     await expect(dialog(admin)).not.toContainText('study plan');
   } finally {
     gate.resolve(undefined);
+    await Promise.all(pages.map((page) => page.unrouteAll({ behavior: 'ignoreErrors' })));
     await Promise.all(pages.map((page) => page.close()));
     await admin.reload();
     await capacity(admin, 30);

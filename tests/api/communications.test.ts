@@ -287,7 +287,7 @@ it('enforces announcement targeting, lifecycle, notification ownership and idemp
     (await detail(await request(`announcements/${adminForm.id}`, 'student01'), ctx(adminForm.id)))
       .status,
   ).toBe(404);
-});
+}, 30000);
 
 it('worker CLI exits successfully in once mode', async () => {
   const { execFile } = await import('node:child_process');

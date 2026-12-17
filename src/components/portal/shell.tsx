@@ -39,7 +39,6 @@ import {
   useMemo,
   useRef,
   useState,
-  useTransition,
   type ReactNode,
 } from 'react';
 import { Brand } from '@/components/ui/brand';
@@ -52,6 +51,7 @@ import type { portalData } from '@/lib/auth/pages';
 import { homes, roleLabels } from '@/modules/auth/policy';
 import { profile, type ProfileDto } from '@/modules/users/dto';
 import { ProfileForm } from './profile';
+import { inbox as inboxSchema } from './communications/types';
 
 type ShellData = Awaited<ReturnType<typeof portalData>>;
 type AccountContext = {
@@ -108,6 +108,12 @@ export const deskRoute = (grant: StaffGrant) =>
 type Route = { href: string; title: string; Icon: LucideIcon; capability: string };
 const routes: Record<Role, Route[]> = {
   ADMIN: [
+    {
+      href: '/admin/announcements',
+      title: 'Announcements',
+      Icon: Megaphone,
+      capability: 'catalog.manage',
+    },
     { href: '/admin/people', title: 'People', Icon: Users, capability: 'users.manage' },
     {
       href: '/admin/academics',
@@ -145,6 +151,12 @@ const routes: Record<Role, Route[]> = {
     { href: '/admin/settings', title: 'Settings', Icon: Settings, capability: 'catalog.manage' },
   ],
   TEACHER: [
+    {
+      href: '/teacher/announcements',
+      title: 'Announcements',
+      Icon: Megaphone,
+      capability: 'sections.assigned',
+    },
     {
       href: '#today',
       title: 'Today’s classes',
@@ -185,6 +197,12 @@ const routes: Record<Role, Route[]> = {
   ],
   STUDENT: [
     {
+      href: '/student/announcements',
+      title: 'Announcements',
+      Icon: Megaphone,
+      capability: 'notifications.self',
+    },
+    {
       href: '/student/enrollment',
       title: 'Enrollment',
       Icon: BookOpen,
@@ -215,6 +233,12 @@ const routes: Record<Role, Route[]> = {
     { href: '#notices', title: 'Notices', Icon: Megaphone, capability: 'notifications.self' },
   ],
   STAFF: [
+    {
+      href: '/staff/announcements',
+      title: 'Announcements',
+      Icon: Megaphone,
+      capability: 'notifications.self',
+    },
     {
       href: '/staff/calendar',
       title: 'Calendar',
@@ -364,8 +388,20 @@ function Header() {
   const home = homes[user.role];
   const router = useRouter();
   const path = usePathname();
-  const [refreshing, startRefresh] = useTransition();
-  const [inbox, setInbox] = useState(false);
+  const notifications = useQuery({
+    queryKey: ['notifications', user.id, false, 1],
+    queryFn: async ({ signal }) =>
+      (
+        await api('notifications?unreadOnly=false&page=1&pageSize=20', single(inboxSchema), {
+          auth,
+          signal,
+        })
+      ).data,
+    refetchInterval: 15_000,
+    refetchIntervalInBackground: false,
+  });
+  const unreadCount = notifications.data?.unreadCount ?? info.unreadCount;
+  const [inboxOpen, setInboxOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const selected =
@@ -444,21 +480,19 @@ function Header() {
         <ThemePicker initial={user.theme} auth={auth} compact />
         <button
           type="button"
-          className="icon-button relative"
-          aria-haspopup="dialog"
-          aria-label={`Notifications, ${String(info.unreadCount)} unread`}
           onClick={() => {
-            setInbox(true);
-            startRefresh(() => {
-              router.refresh();
-            });
+            setInboxOpen(true);
+            void notifications.refetch();
           }}
+          aria-haspopup="dialog"
+          className="icon-button relative"
+          aria-label={`Notifications, ${String(unreadCount)} unread`}
         >
           <Bell size={20} />
           <span
-            className={`absolute top-0 right-0 grid min-h-4 min-w-4 place-items-center rounded-full px-1 text-[10px]/4 ring-2 ring-surface ${info.unreadCount ? 'bg-action text-on-action' : 'bg-canvas text-muted'}`}
+            className={`absolute top-0 right-0 grid min-h-4 min-w-4 place-items-center rounded-full px-1 text-[10px]/4 ring-2 ring-surface ${unreadCount ? 'bg-action text-on-action' : 'bg-canvas text-muted'}`}
           >
-            {info.unreadCount}
+            {unreadCount}
           </span>
         </button>
         <div className="hidden h-7 w-px bg-line md:block" />
@@ -490,39 +524,41 @@ function Header() {
           {error}
         </p>
       )}
-      {inbox && (
+      {inboxOpen && (
         <Dialog
           title="Unread notifications"
           close={() => {
-            setInbox(false);
+            setInboxOpen(false);
           }}
           drawer
         >
-          {refreshing ? (
+          {notifications.isPending ? (
             <LoadingSkeleton list />
-          ) : info.messages.length ? (
+          ) : notifications.data?.data.filter((n) => !n.readAt).length ? (
             <ul className="divide-y divide-line">
-              {info.messages.map((message) => (
-                <li key={message.id} className="flex items-center gap-3 py-3">
-                  <Bell className="text-action" size={18} />
-                  <div className="min-w-0 text-sm font-medium wrap-anywhere">
-                    {message.title}
-                    <p className="text-xs text-muted">
-                      {new Date(message.createdAt).toLocaleString('en-GB', {
-                        timeZone: 'Asia/Karachi',
-                        dateStyle: 'medium',
-                        timeStyle: 'short',
-                      })}
-                    </p>
-                  </div>
-                </li>
-              ))}
+              {notifications.data.data
+                .filter((n) => !n.readAt)
+                .slice(0, 5)
+                .map((n) => (
+                  <li key={n.id} className="py-3 text-sm font-medium wrap-anywhere">
+                    {n.title}
+                  </li>
+                ))}
             </ul>
           ) : (
-            <EmptyState title="All caught up" icon={Inbox}>
+            <EmptyState title="All caught up">
               New notifications addressed to you will appear here.
             </EmptyState>
           )}
+          <Link
+            className="primary mt-3"
+            href={`${home}/notifications`}
+            onClick={() => {
+              setInboxOpen(false);
+            }}
+          >
+            View all notifications
+          </Link>
         </Dialog>
       )}
     </>
