@@ -4,6 +4,7 @@ import { mongo, type ClientSession } from 'mongoose';
 import { syncSchema } from '@/lib/db/migrations/001_init_collections_and_indexes';
 import { initDefaults, verifyDefaults } from '@/lib/db/migrations/002_init_counters_and_defaults';
 import { prepareAvatars, verifyAvatars } from '@/lib/db/migrations/003_student_avatars';
+import { prepareDatesheets, verifyDatesheets } from '@/lib/db/migrations/004_datesheets';
 import { insertOnly, OperatorError, runCommand } from '@/lib/db/operations';
 import { withTransaction } from '@/lib/db/transaction';
 
@@ -37,6 +38,11 @@ const steps = [
     versionCode: '003_student_avatars',
     prepare: prepareAvatars,
     verify: verifyAvatars,
+  }),
+  migration({
+    versionCode: '004_datesheets',
+    prepare: prepareDatesheets,
+    verify: verifyDatesheets,
   }),
 ];
 

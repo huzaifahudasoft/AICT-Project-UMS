@@ -7,7 +7,7 @@ test('Student can inspect and print their own partial invoice without horizontal
   await signIn(page, 'student02', undefined, '/student/finance');
   await expect(page.getByRole('heading', { name: 'Finance' })).toBeVisible();
   await expect(page.getByText('PKR 25,000.00').first()).toBeVisible();
-  await expect(page.getByText('PARTIAL', { exact: true })).toBeVisible();
+  await expect(page.getByText('Remaining Due', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: /DEMO-STUDENT02/i }).click();
   await expect(page.getByRole('table', { name: 'Installment allocation' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Receipt history' })).toBeVisible();
@@ -44,6 +44,7 @@ test('Admin issues split invoice, Staff posts offline, Student inspects and Admi
   await dialog.getByLabel('Installment 2 amount PKR').fill('30000');
   await dialog.getByRole('button', { name: 'Save Draft' }).click();
   await expect(dialog).toBeHidden();
+  await page.reload();
   await invoiceCard.getByRole('button', { name: 'Issue Invoice' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Issue Invoice' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
@@ -70,7 +71,7 @@ test('Admin issues split invoice, Staff posts offline, Student inspects and Admi
   await expect(page.getByText('Balance due: PKR 25,000.00')).toBeVisible();
   await signOut();
   await signIn(page, 'student12', undefined, '/student/finance');
-  await expect(page.getByText('PARTIAL', { exact: true })).toBeVisible();
+  await expect(page.getByText('Remaining Due', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: voucher }).click();
   await expect(
     page.getByRole('table', { name: 'Installment allocation' }).getByText('PAID', { exact: true }),

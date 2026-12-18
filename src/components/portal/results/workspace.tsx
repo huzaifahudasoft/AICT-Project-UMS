@@ -26,21 +26,58 @@ export function ResultsWorkspace() {
   );
 }
 function Student() {
-  const { user, auth } = useAccount();
+  const { user, auth, info } = useAccount();
+  const active = info.terms.find((term) => term.status === 'ACTIVE');
+  const [semester, setSemester] = useState(active?.id ?? '');
   const query = useQuery({
     queryKey: ['results', 'transcript', user.id],
-    queryFn: ({ signal }) =>
-      api(`results/transcript/${user.id}`, single(transcript), { auth, signal }),
+    queryFn: async ({ signal }) =>
+      (await api(`results/transcript/${user.id}`, single(transcript), { auth, signal })).data,
     gcTime: 0,
   });
-  return query.error ? (
-    <ErrorState error={query.error} retry={() => void query.refetch()} />
-  ) : query.data ? (
-    <TranscriptView data={query.data.data} />
-  ) : (
-    <LoadingSkeleton list />
+  if (query.error) return <ErrorState error={query.error} retry={() => void query.refetch()} />;
+  if (!query.data) return <LoadingSkeleton list />;
+  const result = query.data;
+  const available = result.terms
+    .filter((term) => term.results.length)
+    .map((term) => ({ id: term.termId, code: term.termCode }));
+  if (active && !available.some((term) => term.id === active.id))
+    available.unshift({ id: active.id, code: active.code });
+  const selected = semester || available[0]?.id || '';
+  return (
+    <>
+      <label className="mb-5 grid w-fit gap-1 text-sm font-medium print:hidden">
+        Semester
+        <select
+          className="control min-w-40"
+          value={selected}
+          onChange={(event) => {
+            setSemester(event.target.value);
+          }}
+        >
+          {!available.length && <option value="">No semester available</option>}
+          {available.map((term) => (
+            <option key={term.id} value={term.id}>
+              {term.code}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="print:hidden">
+        <TranscriptView
+          data={{
+            ...result,
+            terms: result.terms.filter((term) => term.termId === selected && term.results.length),
+          }}
+        />
+      </div>
+      <div className="hidden print:block">
+        <TranscriptView data={result} />
+      </div>
+    </>
   );
 }
+
 function Table({
   rows,
   admin,

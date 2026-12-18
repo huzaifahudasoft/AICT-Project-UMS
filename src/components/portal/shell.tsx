@@ -438,7 +438,12 @@ function Header() {
             {info.institution === 'Campus Atlas' ? 'UMS' : info.institution}
           </span>
         </div>
-        {path !== '/student/enrollment' && (
+        {![
+          '/student/enrollment',
+          '/student/results',
+          '/student/datesheets',
+          '/admin/datesheets',
+        ].includes(path) && (
           <label className="term-picker relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted md:w-auto md:max-w-44">
             <CalendarDays
               size={18}

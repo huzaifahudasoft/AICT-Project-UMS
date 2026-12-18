@@ -1,6 +1,6 @@
 'use client';
 import { Printer } from 'lucide-react';
-import { EmptyState, StatusBadge } from '@/components/ui/feedback';
+import { EmptyState } from '@/components/ui/feedback';
 import type { Transcript } from './types';
 export function TranscriptView({ data }: { data: Transcript }) {
   return (
@@ -36,17 +36,6 @@ export function TranscriptView({ data }: { data: Transcript }) {
       )}
       {data.terms.map((term) => (
         <section key={term.termId} className="panel p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="font-semibold">{term.termCode}</h3>
-              <p className="text-sm text-muted">
-                GPA {term.gpa} · {term.credits} credits
-              </p>
-            </div>
-            <StatusBadge tone={term.status === 'PROVISIONAL' ? 'danger' : 'good'}>
-              {term.status === 'PROVISIONAL' ? 'Provisional' : 'Official'}
-            </StatusBadge>
-          </div>
           {term.results.length ? (
             <div className="mt-3 overflow-x-auto">
               <table className="data-table min-w-[500px]" aria-label={`${term.termCode} results`}>

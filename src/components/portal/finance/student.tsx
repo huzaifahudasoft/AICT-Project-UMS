@@ -1,7 +1,7 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import { EmptyState, ErrorState, LoadingSkeleton, StatusBadge } from '@/components/ui/feedback';
+import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/ui/feedback';
 import { api, single } from '@/lib/auth/client';
 import { allPages } from '../options';
 import { useAccount } from '../shell';
@@ -14,7 +14,12 @@ export function StudentFinance({ id }: { id?: string | undefined }) {
     queryFn: async ({ signal }) =>
       id
         ? (await api(`invoices/${id}`, single(invoice), { auth, signal })).data
-        : allPages('invoices', invoice, auth, signal),
+        : Promise.all(
+            (await allPages('invoices', invoice, auth, signal)).map(
+              async (row) =>
+                (await api(`invoices/${row.id}`, single(invoice), { auth, signal })).data,
+            ),
+          ),
     gcTime: 0,
   });
   if (query.error)
@@ -42,34 +47,29 @@ export function StudentFinance({ id }: { id?: string | undefined }) {
   return (
     <div className="grid gap-4">
       <h1 className="heading">Finance</h1>
-      {rows.some((r) => r.overdue) && (
-        <p className="feedback" role="alert">
-          You have overdue installments.
-        </p>
-      )}
       <div className="grid gap-3 sm:grid-cols-3">
         {(
           [
-            ['Total billed', 'totalMinor'],
-            ['Net paid', 'netPaidMinor'],
-            ['Remaining balance', 'balanceMinor'],
+            ['Total', 'totalMinor'],
+            ['Paid', 'netPaidMinor'],
+            ['Remaining Due', 'balanceMinor'],
           ] as const
         ).map(([title, field]) => (
-          <div className="panel p-4" key={field}>
+          <div className="panel p-6" key={field}>
             <p className="text-sm text-muted">{title}</p>
             <strong>{pkr(sum(field))}</strong>
           </div>
         ))}
       </div>
-      <section className="panel p-4">
-        <h2 className="subheading">Invoices</h2>
+      <section className="panel p-6">
+        <h2 className="subheading">Invoice &amp; payment history</h2>
         {!rows.length ? (
           <EmptyState title="No issued invoices">Your issued vouchers will appear here.</EmptyState>
         ) : (
-          <ul className="mt-3 grid gap-3">
+          <ul className="mt-4 grid gap-4">
             {rows.map((row) => (
               <li
-                className="flex flex-wrap items-center justify-between gap-3 rounded border border-line p-3"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line p-5"
                 key={row.id}
               >
                 <div>
@@ -81,9 +81,17 @@ export function StudentFinance({ id }: { id?: string | undefined }) {
                   </Link>
                   <p className="text-sm text-muted">Balance {pkr(row.balanceMinor)}</p>
                 </div>
-                <StatusBadge tone={row.overdue ? 'danger' : 'neutral'}>
-                  {row.paymentStatus}
-                </StatusBadge>
+                <p className="text-sm text-muted">Paid {pkr(row.netPaidMinor)}</p>
+                {row.receipts?.length ? (
+                  <ul className="w-full space-y-2 border-t border-line pt-3 text-sm text-muted">
+                    {row.receipts.map((receipt) => (
+                      <li key={receipt.id}>
+                        {receipt.paidOn} · {pkr(receipt.amountMinor)}
+                        {receipt.reversedAt ? ' · Reversed' : ''}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
               </li>
             ))}
           </ul>

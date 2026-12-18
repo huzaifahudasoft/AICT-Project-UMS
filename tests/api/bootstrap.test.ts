@@ -134,9 +134,9 @@ async function balances() {
 it('T11: bootstraps an empty registry, then preserves every ID, edit, balance and index on restart', async () => {
   const collections = await db.listCollections({}, { nameOnly: false }).toArray();
   expect(collections.map(({ name }) => name).sort()).toEqual(
-    [...collectionNames, 'avatars'].toSorted(),
+    [...collectionNames, 'avatars', 'datesheets'].toSorted(),
   );
-  expect(collections).toHaveLength(36);
+  expect(collections).toHaveLength(37);
   expect(collections.every(({ options }) => options?.validator)).toBe(true);
   const before = await snapshot();
   expect(before.flatMap(({ indexes }) => indexes).filter((name) => name !== '_id_')).toHaveLength(
@@ -166,7 +166,7 @@ it('T11: bootstraps an empty registry, then preserves every ID, edit, balance an
     qaForms: 1,
     qaParticipation: 5,
     qaAnswers: 5,
-    migrations: 3,
+    migrations: 4,
     counters: 2,
   });
   const ledger = await balances();
@@ -207,7 +207,7 @@ it('T11: bootstraps an empty registry, then preserves every ID, edit, balance an
   });
   const result = await cli('verify');
   expect(result.status, result.stderr).toBe(0);
-  expect(result.stdout).toContain('36 collections, 61 named indexes');
+  expect(result.stdout).toContain('37 collections, 62 named indexes');
 }, 60_000);
 
 it('seeds scoped identities, the SRS scale, first-boot windows, timetable and private feedback', async () => {
@@ -330,6 +330,7 @@ it('refuses checksum drift before any writes, rejects incompatible TTL and resto
     '001_init_collections_and_indexes',
     '002_init_counters_and_defaults',
     '003_student_avatars',
+    '004_datesheets',
   ]);
   for (const record of history) {
     expect(record.checksum).toMatch(/^[a-f0-9]{64}$/);
@@ -386,7 +387,7 @@ it('halts on duplicates without recording a step, then resumes after operator re
   await rooms.updateOne({}, { $set: { code: 'B' } });
   const resumed = await cli('migrate', env);
   expect(resumed.status, resumed.stderr).toBe(0);
-  expect(await scratch.db.collection('migrations').countDocuments()).toBe(3);
+  expect(await scratch.db.collection('migrations').countDocuments()).toBe(4);
   expect(await rooms.countDocuments()).toBe(2);
 }, 30_000);
 
@@ -529,7 +530,10 @@ it('reports safe bootstrap step and known collection context without raw databas
 it('upgrades a pre-avatar database without changing existing records and remains idempotent', async () => {
   const users = await models.users.find({}, '_id').sort({ _id: 1 }).lean();
   await db.collection('avatars').drop();
-  await models.migrations.deleteOne({ versionCode: '003_student_avatars' });
+  await db.collection('datesheets').drop();
+  await models.migrations.deleteMany({
+    versionCode: { $in: ['003_student_avatars', '004_datesheets'] },
+  });
   const result = await cli('migrate');
   expect(result.status, result.stderr).toBe(0);
   await verify(db);
@@ -537,4 +541,19 @@ it('upgrades a pre-avatar database without changing existing records and remains
   const second = await cli('migrate');
   expect(second.status, second.stderr).toBe(0);
   expect(await db.collection('avatars').countDocuments()).toBe(0);
+}, 30000);
+
+it('upgrades a pre-datesheet database without altering existing validators', async () => {
+  const before = await db.listCollections({}, { nameOnly: false }).toArray();
+  await db.collection('datesheets').drop();
+  await models.migrations.deleteOne({ versionCode: '004_datesheets' });
+  const result = await cli('migrate');
+  expect(result.status, result.stderr).toBe(0);
+  await verify(db);
+  const after = await db.listCollections({}, { nameOnly: false }).toArray();
+  for (const item of before.filter((entry) => entry.name !== 'datesheets'))
+    expect(after.find((entry) => entry.name === item.name)?.options?.validator).toEqual(
+      item.options?.validator,
+    );
+  expect((await cli('migrate')).status).toBe(0);
 }, 30000);

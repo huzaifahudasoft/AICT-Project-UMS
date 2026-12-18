@@ -81,3 +81,4 @@ export const modelRegistry = collectionNames.map((collectionName) => {
 
 // Kept outside the legacy registry so migration 001 and its validators stay unchanged.
 export const avatarCollectionName = 'avatars';
+export const datesheetCollectionName = 'datesheets';
