@@ -29,12 +29,30 @@ function Lesson({
   tools,
   grid,
   student,
+  teacher,
 }: {
   entry: TimetableEntry;
   tools: Tools;
   grid: boolean;
   student: boolean;
+  teacher: boolean;
 }) {
+  if (teacher)
+    return (
+      <article
+        aria-label={`${entry.courseTitle} · Section ${entry.section} · ${timeRange(entry)}`}
+        className={
+          grid
+            ? 'week-slot rounded-lg border-l-[3px] border-action bg-action/6 p-3 text-xs'
+            : 'm-3 rounded-xl bg-canvas/60 p-5 text-sm sm:m-4 sm:p-6'
+        }
+      >
+        {!grid && <p className="mb-2 font-semibold text-action">{timeRange(entry)}</p>}
+        <p className="font-semibold">{entry.courseTitle}</p>
+        <p className="mt-2">Section {entry.section}</p>
+        <p className="mt-2 text-muted">{entry.roomCode} · Class</p>
+      </article>
+    );
   if (student)
     return (
       <article
@@ -84,7 +102,17 @@ function Lesson({
 }
 
 type Day = { name: string; date: string; today: boolean; entries: TimetableEntry[] };
-function WeekGrid({ days, tools, student }: { days: Day[]; tools: Tools; student: boolean }) {
+function WeekGrid({
+  days,
+  tools,
+  student,
+  teacher,
+}: {
+  days: Day[];
+  tools: Tools;
+  student: boolean;
+  teacher: boolean;
+}) {
   const starts = days.flatMap((day) => day.entries.map((e) => e.startMin));
   const hours = new Set(starts);
   if (starts.length) {
@@ -151,6 +179,7 @@ function WeekGrid({ days, tools, student }: { days: Day[]; tools: Tools; student
                             tools={tools}
                             grid
                             student={student}
+                            teacher={teacher}
                           />
                         ))}
                     </div>
@@ -164,7 +193,17 @@ function WeekGrid({ days, tools, student }: { days: Day[]; tools: Tools; student
   );
 }
 
-function Agenda({ days, tools, student }: { days: Day[]; tools: Tools; student: boolean }) {
+function Agenda({
+  days,
+  tools,
+  student,
+  teacher,
+}: {
+  days: Day[];
+  tools: Tools;
+  student: boolean;
+  teacher: boolean;
+}) {
   return (
     <section aria-label="Agenda List">
       {days
@@ -183,7 +222,14 @@ function Agenda({ days, tools, student }: { days: Day[]; tools: Tools; student: 
             </h3>
             <div className="divide-y divide-line">
               {entries.map((entry) => (
-                <Lesson key={entry.id} entry={entry} tools={tools} grid={false} student={student} />
+                <Lesson
+                  key={entry.id}
+                  entry={entry}
+                  tools={tools}
+                  grid={false}
+                  student={student}
+                  teacher={teacher}
+                />
               ))}
             </div>
           </section>
@@ -209,6 +255,7 @@ export function Weekly({
 }) {
   const { user } = useAccount();
   const student = user.role === 'STUDENT';
+  const teacher = user.role === 'TEACHER';
   const large = useSyncExternalStore(
     subscribe,
     () => desktop().matches,
@@ -298,9 +345,9 @@ export function Weekly({
         </div>
       </div>
       {grid ? (
-        <WeekGrid days={days} tools={tools} student={student} />
+        <WeekGrid days={days} tools={tools} student={student} teacher={teacher} />
       ) : (
-        <Agenda days={days} tools={tools} student={student} />
+        <Agenda days={days} tools={tools} student={student} teacher={teacher} />
       )}
       {!days.some((d) => d.entries.length) && (
         <EmptyState icon={CalendarDays} title="No classes this week">

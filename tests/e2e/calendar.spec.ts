@@ -40,7 +40,8 @@ async function quickFill(page: Page, role: keyof typeof roles) {
     })
     .click();
   await expect(page).toHaveURL(`/${role.toLowerCase()}/calendar`);
-  if (role === 'Student') await expect(page.getByRole('main')).not.toContainText('Asia/Karachi');
+  if (role === 'Student' || role === 'Teacher')
+    await expect(page.getByRole('main')).not.toContainText('Asia/Karachi');
   else await expect(page.getByRole('main')).toContainText('Asia/Karachi');
   await expect(grid(page)).toBeVisible();
 }
@@ -104,10 +105,14 @@ test('F05: demo quick-fill through Staff drafting, Admin publication and both re
       await expect(card.locator('p')).toHaveCount(3);
       await expect(card).not.toContainText(/PUBLISHED|Section|CS201/);
     } else {
-      await expect(revised).toContainText('PUBLISHED');
-      await expect(revised).toContainText('CS201');
-      await expect(revised).toContainText('Section A');
-      await expect(revised).toContainText('C-12');
+      const teacherCard = grid(page)
+        .getByRole('article')
+        .filter({ hasText: 'Data Structures' })
+        .filter({ hasText: 'C-12' })
+        .first();
+      await expect(teacherCard).not.toContainText('PUBLISHED');
+      await expect(teacherCard).toContainText('Section A');
+      await expect(teacherCard).toContainText('Class');
     }
     await expect(grid(page).getByRole('button')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Create Draft Slot' })).toHaveCount(0);

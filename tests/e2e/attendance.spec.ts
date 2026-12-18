@@ -3,6 +3,14 @@ import { signIn } from '../helpers/browserAuth';
 
 test.use({ viewport: { width: 1440, height: 900 }, timezoneId: 'America/New_York' });
 async function chooseLab(page: Page) {
+  await expect(page).toHaveURL(/\/(teacher|admin)\/attendance/);
+  if (page.url().includes('/teacher/attendance')) {
+    await page
+      .getByRole('combobox', { name: 'Course' })
+      .selectOption({ label: 'CS202 · Programming Lab' });
+    await page.getByRole('link', { name: /Section A.*Programming Lab/ }).click();
+    return;
+  }
   await page
     .getByRole('combobox', { name: 'Section', exact: true })
     .selectOption({ label: 'CS202 · Programming Lab · A' });

@@ -1,6 +1,7 @@
 'use client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import Link from 'next/link';
 import { EmptyState, ErrorState, LoadingSkeleton, StatusBadge } from '@/components/ui/feedback';
 import { Field, Saved } from '@/components/ui/form';
 import { api, messageOf, single } from '@/lib/auth/client';
@@ -14,15 +15,19 @@ import { SheetEditor } from './editor';
 import { StudentAttendance } from './student';
 import { createdMeeting, meeting, report, section, type Meeting, type Report } from './types';
 
-export function AttendanceWorkspace({ today }: { today: string }) {
+export function AttendanceWorkspace({ today, offeringId }: { today: string; offeringId?: string }) {
   const { user, termId } = useAccount();
   return user.role === 'STUDENT' ? (
     <StudentAttendance />
   ) : (
-    <StaffWorkspace key={termId} today={utcToCampus(today).date} />
+    <StaffWorkspace
+      key={`${termId}-${offeringId ?? ''}`}
+      today={utcToCampus(today).date}
+      focusedId={offeringId}
+    />
   );
 }
-function StaffWorkspace({ today }: { today: string }) {
+function StaffWorkspace({ today, focusedId }: { today: string; focusedId?: string | undefined }) {
   const { auth, user, info, termId } = useAccount();
   const cache = useQueryClient();
   const term =
@@ -40,8 +45,10 @@ function StaffWorkspace({ today }: { today: string }) {
     queryFn: ({ signal }) => allPages('attendance/sections', section, auth, signal),
     gcTime: 0,
   });
-  const choices = sections.data?.filter((s) => !term || s.termId === term.id) ?? [];
-  const selected = choices.find((s) => s.id === selection) ?? choices[0];
+  const choices = sections.data?.filter((s) => (term ? s.termId === term.id : !focusedId)) ?? [];
+  const selected = focusedId
+    ? choices.find((s) => s.id === focusedId)
+    : (choices.find((s) => s.id === selection) ?? choices[0]);
   const offeringId = selected?.id ?? '';
   const meetings = useQuery({
     queryKey: ['attendance', 'meetings', user.id, offeringId],
@@ -118,8 +125,7 @@ function StaffWorkspace({ today }: { today: string }) {
     <div className="wrap-anywhere">
       <h1 className="heading">Attendance</h1>
       <p className="mt-1 mb-5 text-sm text-muted">
-        {teacher ? 'Record and correct assigned class sheets' : 'Read-only attendance reports'} ·
-        Asia/Karachi
+        {teacher ? 'Record and correct assigned class sheets' : 'Read-only attendance reports'}
       </p>
       <Saved
         message={notice}
@@ -139,39 +145,54 @@ function StaffWorkspace({ today }: { today: string }) {
         />
       ) : !ready ? (
         <LoadingSkeleton list />
-      ) : !choices.length ? (
+      ) : !choices.length || (focusedId && !selected) ? (
         <div className="panel">
           <EmptyState title="No sections">Choose a term with available sections.</EmptyState>
         </div>
       ) : (
         <div className="grid gap-4">
           <section className="panel p-4 sm:p-5">
-            <div className="grid gap-4 md:grid-cols-2">
-              <Field label="Section">
-                <select
-                  className="control"
-                  value={offeringId}
-                  onChange={(e) => {
-                    setSelection(e.target.value);
-                    setSlotId('');
-                    setDate('');
-                    setEditor(null);
-                  }}
+            {focusedId ? (
+              <>
+                <Link
+                  className="text-link"
+                  href={`/teacher/attendance${term ? `?termId=${term.id}` : ''}`}
                 >
-                  <option value="" disabled>
-                    Select a section
-                  </option>
-                  {choices.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.courseCode} · {s.courseTitle} · {s.section}
+                  ← Back to batches
+                </Link>
+                <h2 className="subheading mt-3">
+                  {selected?.courseTitle} · Section {selected?.section}
+                </h2>
+                {term?.status === 'CLOSED' && <p className="text-muted">Closed term — read only</p>}
+              </>
+            ) : (
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field label="Section">
+                  <select
+                    className="control"
+                    value={offeringId}
+                    onChange={(e) => {
+                      setSelection(e.target.value);
+                      setSlotId('');
+                      setDate('');
+                      setEditor(null);
+                    }}
+                  >
+                    <option value="" disabled>
+                      Select a section
                     </option>
-                  ))}
-                </select>
-              </Field>
-              <div className="self-end text-sm text-muted">
-                {term?.code} {term?.status === 'CLOSED' && '· Closed term — read only'}
+                    {choices.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.courseCode} · {s.courseTitle} · {s.section}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <div className="self-end text-sm text-muted">
+                  {term?.code} {term?.status === 'CLOSED' && '· Closed term — read only'}
+                </div>
               </div>
-            </div>
+            )}
           </section>
           {teacher && term?.status !== 'CLOSED' && (
             <section className="panel p-4 sm:p-5">

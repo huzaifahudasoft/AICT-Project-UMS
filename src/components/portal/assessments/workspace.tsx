@@ -1,6 +1,8 @@
 'use client';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Decimal } from 'decimal.js';
+import Link from 'next/link';
+import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
 import { useState, type KeyboardEvent } from 'react';
 import { z } from 'zod';
 import { EmptyState, ErrorState, LoadingSkeleton, StatusBadge } from '@/components/ui/feedback';
@@ -47,7 +49,13 @@ const defaults: Item[] = [
   { key: 'midterm', name: 'Midterm', group: 'MIDTERM', maximum: '30', weight: '30' },
   { key: 'final', name: 'Final', group: 'FINAL', maximum: '40', weight: '40' },
 ];
-export function AssessmentsWorkspace() {
+export function AssessmentsWorkspace({
+  offeringId,
+  mode = 'assessments',
+}: {
+  offeringId?: string;
+  mode?: 'assessments' | 'results';
+}) {
   const { auth, user, info, termId } = useAccount();
   const term =
     info.terms.find((t) => t.id === termId) ?? info.terms.find((t) => t.status === 'ACTIVE');
@@ -57,8 +65,10 @@ export function AssessmentsWorkspace() {
     queryFn: ({ signal }) => allPages('attendance/sections', section, auth, signal),
     gcTime: 0,
   });
-  const choices = sections.data?.filter((s) => !term || s.termId === term.id) ?? [];
-  const offering = choices.find((s) => s.id === selected) ?? choices[0];
+  const choices = sections.data?.filter((s) => (term ? s.termId === term.id : !offeringId)) ?? [];
+  const offering = offeringId
+    ? choices.find((s) => s.id === offeringId)
+    : (choices.find((s) => s.id === selected) ?? choices[0]);
   const results = useQuery({
     queryKey: ['assessments', 'grid', user.id, offering?.id],
     queryFn: ({ signal }) =>
@@ -69,9 +79,11 @@ export function AssessmentsWorkspace() {
   const error = sections.error ?? results.error;
   return (
     <div className="wrap-anywhere">
-      <h1 className="heading">Assessments</h1>
+      <h1 className="heading">{mode === 'results' ? 'Results' : 'Assessments'}</h1>
       <p className="mt-1 mb-5 text-sm text-muted">
-        Assessment plans and private draft marks · {term?.code}
+        {mode === 'results'
+          ? 'Manage marks and publish results'
+          : 'Assessment plans and private draft marks'}
       </p>
       {error ? (
         <ErrorState
@@ -91,29 +103,45 @@ export function AssessmentsWorkspace() {
         </div>
       ) : (
         <div className="grid gap-4">
-          <div className="panel p-4">
-            <Field label="Section">
-              <select
-                className="control"
-                value={offering.id}
-                onChange={(e) => {
-                  setSelected(e.target.value);
-                }}
+          {offeringId ? (
+            <div className="panel p-6">
+              <Link
+                className="text-link"
+                href={`/teacher/${mode}${term ? `?termId=${term.id}` : ''}`}
               >
-                {choices.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.courseCode} · {s.courseTitle} · {s.section}
-                  </option>
-                ))}
-              </select>
-            </Field>
-          </div>
+                ← Back to batches
+              </Link>
+              <h2 className="subheading mt-3">
+                {offering.courseTitle} · Section {offering.section}
+              </h2>
+              {term?.status === 'CLOSED' && <p className="text-muted">Closed term — read only</p>}
+            </div>
+          ) : (
+            <div className="panel p-4">
+              <Field label="Section">
+                <select
+                  className="control"
+                  value={offering.id}
+                  onChange={(e) => {
+                    setSelected(e.target.value);
+                  }}
+                >
+                  {choices.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.courseCode} · {s.courseTitle} · {s.section}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            </div>
+          )}
           {results.data && (
             <Editor
-              key={`${offering.id}-${String(results.data.data.plan?.version ?? 0)}`}
+              key={offering.id}
               id={offering.id}
               initial={results.data.data}
               closed={term?.status === 'CLOSED'}
+              mode={mode}
             />
           )}
         </div>
@@ -121,7 +149,17 @@ export function AssessmentsWorkspace() {
     </div>
   );
 }
-function Editor({ id, initial, closed }: { id: string; initial: Grid; closed: boolean }) {
+function Editor({
+  id,
+  initial,
+  closed,
+  mode,
+}: {
+  id: string;
+  initial: Grid;
+  closed: boolean;
+  mode: 'assessments' | 'results';
+}) {
   const { auth } = useAccount();
   const cache = useQueryClient();
   const [items, setItems] = useState<Item[]>(initial.plan?.items ?? defaults);
@@ -133,12 +171,23 @@ function Editor({ id, initial, closed }: { id: string; initial: Grid; closed: bo
     ),
   );
   const [notice, setNotice] = useState('');
+  const [warning, setWarning] = useState(false);
+  const [confirmation, setConfirmation] = useState<string | null>(null);
   const locked = !!initial.plan && initial.plan.status !== 'DRAFT';
   const markItems = initial.plan?.items ?? [];
+  const sameScore = (a: string, b: string) => {
+    if (!a || !b) return a === b;
+    try {
+      return new Decimal(a).eq(b);
+    } catch {
+      return a === b;
+    }
+  };
   const changed = initial.rows.flatMap((r) =>
     r.scores
       .filter(
-        (score) => (values[`${r.enrollmentId}:${score.itemKey}`] ?? '') !== (score.score ?? ''),
+        (score) =>
+          !sameScore(values[`${r.enrollmentId}:${score.itemKey}`] ?? '', score.score ?? ''),
       )
       .map((score) => ({
         enrollmentId: r.enrollmentId,
@@ -197,9 +246,33 @@ function Editor({ id, initial, closed }: { id: string; initial: Grid; closed: bo
           },
         },
       ),
-    onSuccess: () => {
+    onSuccess: async () => {
+      await cache.invalidateQueries({ queryKey: ['assessments', 'grid'] });
       setNotice('Draft marks saved.');
+    },
+  });
+  const missingStudents = initial.rows.filter((row) =>
+    markItems.some((item) => !(values[`${row.enrollmentId}:${item.key}`] ?? '').trim()),
+  );
+  const publishing = useMutation({
+    mutationFn: (key: string) =>
+      api(
+        `offerings/${id}/results/publish`,
+        single(
+          z.object({
+            id: z.string(),
+            publicationNo: z.number(),
+            count: z.number(),
+            version: z.number(),
+          }),
+        ),
+        { auth, method: 'POST', idempotencyKey: key, body: { version: initial.plan?.version } },
+      ),
+    onSuccess: () => {
+      setConfirmation(null);
+      setNotice('Results published.');
       void cache.invalidateQueries({ queryKey: ['assessments', 'grid'] });
+      void cache.invalidateQueries({ queryKey: ['results'] });
     },
   });
   function update(index: number, field: keyof Item, value: string) {
@@ -221,131 +294,140 @@ function Editor({ id, initial, closed }: { id: string; initial: Grid; closed: bo
   return (
     <>
       <Saved message={notice} />
-      <section className="panel p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="subheading">Assessment plan</h2>
-          <StatusBadge tone={locked ? 'neutral' : 'good'}>
-            {initial.plan?.status ?? 'DRAFT'}
-          </StatusBadge>
-        </div>
-        <p className="mt-2 text-sm text-muted">
-          Weights must total exactly 100%. Plans lock when the first score is entered.
-        </p>
-        <p className="mt-2" aria-live="polite">
-          <StatusBadge tone={validation.success ? 'good' : 'danger'}>
-            Total weight: {sum}%
-          </StatusBadge>
-        </p>
-        <div className="mt-3 grid gap-3">
-          {items.map((row, index) => (
-            <fieldset
-              className="grid gap-3 rounded-lg border border-line p-3 sm:grid-cols-2 lg:grid-cols-5"
-              key={index}
-            >
-              <legend className="px-1 text-sm font-semibold">Item {index + 1}</legend>
-              <Field label="Key">
-                <input
-                  className="control"
-                  value={row.key}
-                  disabled={locked || closed}
-                  onChange={(e) => {
-                    update(index, 'key', e.target.value);
-                  }}
-                />
-              </Field>
-              <Field label="Name">
-                <input
-                  className="control"
-                  value={row.name}
-                  disabled={locked || closed}
-                  onChange={(e) => {
-                    update(index, 'name', e.target.value);
-                  }}
-                />
-              </Field>
-              <Field label="Group">
-                <select
-                  className="control"
-                  value={row.group}
-                  disabled={locked || closed}
-                  onChange={(e) => {
-                    update(index, 'group', e.target.value);
-                  }}
-                >
-                  {['QUIZ', 'ASSIGNMENT', 'MIDTERM', 'FINAL'].map((g) => (
-                    <option key={g}>{g}</option>
-                  ))}
-                </select>
-              </Field>
-              <Field label="Maximum">
-                <input
-                  className="control"
-                  inputMode="decimal"
-                  value={row.maximum}
-                  disabled={locked || closed}
-                  onChange={(e) => {
-                    update(index, 'maximum', e.target.value);
-                  }}
-                />
-              </Field>
-              <Field label="Weight %">
-                <input
-                  className="control"
-                  inputMode="decimal"
-                  value={row.weight}
-                  disabled={locked || closed}
-                  onChange={(e) => {
-                    update(index, 'weight', e.target.value);
-                  }}
-                />
-              </Field>
-              {!locked && !closed && (
-                <button
-                  type="button"
-                  className="secondary"
-                  onClick={() => {
-                    setItems(items.filter((_, i) => i !== index));
-                  }}
-                >
-                  Remove item {index + 1}
-                </button>
-              )}
-            </fieldset>
-          ))}
-        </div>
-        {!locked && !closed && (
-          <div className="mt-4 flex flex-wrap gap-2">
-            <button
-              className="secondary"
-              type="button"
-              onClick={() => {
-                setItems([...items, { key: '', name: '', group: 'QUIZ', maximum: '', weight: '' }]);
-              }}
-            >
-              Add item
-            </button>
-            <button
-              className="primary"
-              type="button"
-              disabled={!validation.success || planSave.isPending}
-              onClick={() => {
-                planSave.mutate();
-              }}
-            >
-              Save plan
-            </button>
+      {mode === 'assessments' && (
+        <section className="panel p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="subheading">Assessment plan</h2>
+            <StatusBadge tone={locked ? 'neutral' : 'good'}>
+              {initial.plan?.status ?? 'DRAFT'}
+            </StatusBadge>
           </div>
-        )}
-        {planSave.error && (
-          <p role="alert" className="feedback mt-3">
-            {messageOf(planSave.error)}
+          <p className="mt-2 text-sm text-muted">
+            Weights must total exactly 100%. Plans lock when the first score is entered.
           </p>
-        )}
-      </section>
-      <section className="panel p-4 sm:p-5">
-        <h2 className="subheading">Draft marks</h2>
+          <p className="mt-2" aria-live="polite">
+            <StatusBadge tone={validation.success ? 'good' : 'danger'}>
+              Total weight: {sum}%
+            </StatusBadge>
+          </p>
+          <div className="mt-3 grid gap-3">
+            {items.map((row, index) => (
+              <fieldset
+                className="grid gap-3 rounded-lg border border-line p-3 sm:grid-cols-2 lg:grid-cols-5"
+                key={index}
+              >
+                <legend className="px-1 text-sm font-semibold">Item {index + 1}</legend>
+                <Field label="Key">
+                  <input
+                    className="control"
+                    value={row.key}
+                    disabled={locked || closed}
+                    onChange={(e) => {
+                      update(index, 'key', e.target.value);
+                    }}
+                  />
+                </Field>
+                <Field label="Name">
+                  <input
+                    className="control"
+                    value={row.name}
+                    disabled={locked || closed}
+                    onChange={(e) => {
+                      update(index, 'name', e.target.value);
+                    }}
+                  />
+                </Field>
+                <Field label="Group">
+                  <select
+                    className="control"
+                    value={row.group}
+                    disabled={locked || closed}
+                    onChange={(e) => {
+                      update(index, 'group', e.target.value);
+                    }}
+                  >
+                    {['QUIZ', 'ASSIGNMENT', 'MIDTERM', 'FINAL'].map((g) => (
+                      <option key={g}>{g}</option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Maximum">
+                  <input
+                    className="control"
+                    inputMode="decimal"
+                    value={row.maximum}
+                    disabled={locked || closed}
+                    onChange={(e) => {
+                      update(index, 'maximum', e.target.value);
+                    }}
+                  />
+                </Field>
+                <Field label="Weight %">
+                  <input
+                    className="control"
+                    inputMode="decimal"
+                    value={row.weight}
+                    disabled={locked || closed}
+                    onChange={(e) => {
+                      update(index, 'weight', e.target.value);
+                    }}
+                  />
+                </Field>
+                {!locked && !closed && (
+                  <button
+                    type="button"
+                    className="secondary"
+                    onClick={() => {
+                      setItems(items.filter((_, i) => i !== index));
+                    }}
+                  >
+                    Remove item {index + 1}
+                  </button>
+                )}
+              </fieldset>
+            ))}
+          </div>
+          {!locked && !closed && (
+            <div className="mt-4 flex flex-wrap gap-2">
+              <button
+                className="secondary"
+                type="button"
+                onClick={() => {
+                  setItems([
+                    ...items,
+                    { key: '', name: '', group: 'QUIZ', maximum: '', weight: '' },
+                  ]);
+                }}
+              >
+                Add item
+              </button>
+              <button
+                className="primary"
+                type="button"
+                disabled={!validation.success || planSave.isPending}
+                onClick={() => {
+                  planSave.mutate();
+                }}
+              >
+                Save plan
+              </button>
+            </div>
+          )}
+          {planSave.error && (
+            <p role="alert" className="feedback mt-3">
+              {messageOf(planSave.error)}
+            </p>
+          )}
+        </section>
+      )}
+      <section className="panel p-4 sm:p-6">
+        <h2 className="subheading">{mode === 'results' ? 'Student marks' : 'Draft marks'}</h2>
         {!initial.plan ? (
-          <p className="mt-3 text-sm text-muted">Save a valid plan before entering marks.</p>
+          <p className="mt-3 text-sm text-muted">
+            {mode === 'results'
+              ? 'Create an assessment plan before entering marks.'
+              : 'Save a valid plan before entering marks.'}
+          </p>
         ) : !initial.rows.length ? (
           <EmptyState title="No enrolled students">
             Marks will appear when students enroll.
@@ -449,8 +531,82 @@ function Editor({ id, initial, closed }: { id: string; initial: Grid; closed: bo
                 marksSave.mutate();
               }}
             >
-              Save draft marks
+              {mode === 'results' ? 'Save Draft' : 'Save draft marks'}
             </button>
+            {mode === 'results' && (
+              <>
+                <button
+                  className="secondary mt-4 ml-3"
+                  type="button"
+                  disabled={
+                    closed ||
+                    initial.plan.status === 'PUBLISHED' ||
+                    publishing.isPending ||
+                    marksSave.isPending
+                  }
+                  onClick={() => {
+                    if (missingStudents.length) setWarning(true);
+                    else if (changed.length || errors)
+                      setNotice('Save valid draft marks before publishing.');
+                    else setConfirmation(crypto.randomUUID());
+                  }}
+                >
+                  Publish
+                </button>
+                {warning && (
+                  <Dialog
+                    title="Missing marks"
+                    busy={false}
+                    close={() => {
+                      setWarning(false);
+                    }}
+                  >
+                    <p>
+                      {missingStudents.length}{' '}
+                      {missingStudents.length === 1 ? 'student has' : 'students have'} missing
+                      marks. All marks must be completed and saved before publishing.
+                    </p>
+                    <ul className="my-4 max-h-64 list-disc space-y-2 overflow-auto pl-5">
+                      {missingStudents.map((row) => (
+                        <li key={row.enrollmentId}>
+                          {row.fullName} · {row.rollOrEmpId}
+                        </li>
+                      ))}
+                    </ul>
+                    <div className="dialog-actions">
+                      <button
+                        type="button"
+                        className="primary"
+                        onClick={() => {
+                          setWarning(false);
+                        }}
+                      >
+                        Go Back &amp; Enter Marks
+                      </button>
+                    </div>
+                  </Dialog>
+                )}
+                {confirmation && (
+                  <ConfirmDialog
+                    title="Publish results"
+                    busy={publishing.isPending}
+                    close={() => {
+                      setConfirmation(null);
+                    }}
+                    confirm={() => {
+                      publishing.mutate(confirmation);
+                    }}
+                  >
+                    <p>Publish official results for every enrolled student?</p>
+                    {publishing.error && (
+                      <p role="alert" className="feedback">
+                        {messageOf(publishing.error)}
+                      </p>
+                    )}
+                  </ConfirmDialog>
+                )}
+              </>
+            )}
             {marksSave.error && (
               <p role="alert" className="feedback mt-3">
                 {messageOf(marksSave.error)}

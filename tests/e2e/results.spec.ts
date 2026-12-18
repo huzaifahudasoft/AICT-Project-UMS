@@ -5,6 +5,14 @@ async function signOut(page: Page) {
   await expect(page).toHaveURL('/login');
 }
 async function selectCourse(page: Page) {
+  await expect(page).toHaveURL(/\/(teacher|admin)\/(results|assessments)/);
+  if (page.url().includes('/teacher/')) {
+    await page
+      .getByRole('combobox', { name: 'Course' })
+      .selectOption({ label: 'CS201 · Data Structures' });
+    await page.getByRole('link', { name: /Section A.*Data Structures/ }).click();
+    return;
+  }
   await page
     .getByRole('combobox', { name: 'Section' })
     .selectOption({ label: 'CS201 · Data Structures · A' });
@@ -25,8 +33,8 @@ async function reopen(page: Page, reason: string) {
 }
 async function release(page: Page) {
   await selectCourse(page);
-  await expect(page.getByText('Complete roster')).toBeVisible();
-  await page.getByRole('button', { name: 'Publish results' }).click();
+  await expect(page.getByText(/0 missing cells/)).toBeVisible();
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Publish results' }).click();
   await expect(page.getByText('Results published.', { exact: true })).toBeVisible();
 }

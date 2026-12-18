@@ -465,7 +465,10 @@ function Header() {
                   path === '/student/enrollment'
                     ? path
                     : home;
-                router.push(`${destination}?termId=${event.target.value}`);
+                const detail = path.match(/^\/teacher\/(attendance|assessments|results)\//);
+                router.push(
+                  `${detail ? `/teacher/${detail[1] ?? ''}` : destination}?termId=${event.target.value}`,
+                );
               }}
             >
               {!selected && (

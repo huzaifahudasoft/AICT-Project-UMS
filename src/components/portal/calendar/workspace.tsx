@@ -101,10 +101,11 @@ function Calendar({ term, today }: { term: Term; today: string }) {
           <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
             {draft && <span>{info.department} ·</span>}
             <span>
+              {user.role === 'TEACHER' && 'Classes · '}
               {term.code}
               {term.status === 'CLOSED' && ' (closed)'}
             </span>
-            {user.role !== 'STUDENT' && (
+            {user.role !== 'STUDENT' && user.role !== 'TEACHER' && (
               <span className="inline-flex items-center gap-1.5">
                 <Clock3 size={14} aria-hidden />
                 {term.timezone}
