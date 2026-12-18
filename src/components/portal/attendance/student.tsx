@@ -1,11 +1,18 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
-import { EmptyState, ErrorState, LoadingSkeleton, StatusBadge } from '@/components/ui/feedback';
+import { ChevronDown } from 'lucide-react';
+import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/ui/feedback';
 import { allPages } from '../options';
 import { useAccount } from '../shell';
-import { clock } from '../calendar/slot';
+import { attendanceColor } from './color';
 import { own } from './types';
 
+const colors = {
+  green: 'bg-emerald-600',
+  amber: 'bg-amber-500',
+  red: 'bg-red-600',
+  neutral: 'bg-slate-400',
+} as const;
 export function StudentAttendance() {
   const { auth, user, termId, info } = useAccount();
   const term =
@@ -17,11 +24,8 @@ export function StudentAttendance() {
   });
   const courses = query.data?.filter((c) => !term || c.termId === term.id) ?? [];
   return (
-    <div className="wrap-anywhere">
+    <div className="space-y-6 wrap-anywhere">
       <h1 className="heading">Attendance</h1>
-      <p className="mt-1 mb-5 text-sm text-muted">
-        Your recorded course attendance and meeting evidence · Asia/Karachi
-      </p>
       {query.error ? (
         <ErrorState error={query.error} retry={() => void query.refetch()} />
       ) : !query.data ? (
@@ -34,71 +38,103 @@ export function StudentAttendance() {
         </div>
       ) : (
         <div className="grid gap-4">
-          {courses.map((course) => (
-            <section
-              key={course.enrollmentId}
-              className="panel p-4 sm:p-5"
-              aria-label={`${course.courseCode} attendance`}
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <h2 className="subheading">
-                    {course.courseCode} · {course.courseTitle}
-                  </h2>
-                  <p className="mt-1 text-sm text-muted">
-                    Section {course.section} · {course.present} of {course.totalMeetings} present
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <strong className="text-xl">{course.percentage ?? 'Not recorded'}</strong>
-                  {course.totalMeetings > 0 && (
-                    <StatusBadge tone={course.isShortAttendance ? 'danger' : 'good'}>
-                      {course.isShortAttendance ? 'Short attendance' : 'Normal'}
-                    </StatusBadge>
+          {courses.map((course) => {
+            const percentage = course.totalMeetings
+              ? (course.present * 100) / course.totalMeetings
+              : null;
+            const color = attendanceColor(course.present, course.totalMeetings);
+            const label = course.percentage ?? 'Not recorded';
+            return (
+              <details
+                key={course.enrollmentId}
+                className="panel group"
+                aria-label={`${course.courseCode} attendance`}
+              >
+                <summary className="cursor-pointer list-none p-5 sm:p-6 [&::-webkit-details-marker]:hidden">
+                  <span className="flex flex-wrap items-center justify-between gap-3">
+                    <span className="font-semibold">{course.courseTitle}</span>
+                    <span className="flex items-center gap-2 text-sm font-semibold">
+                      Attendance: {label}
+                      <ChevronDown
+                        size={18}
+                        aria-hidden
+                        className="transition-transform group-open:rotate-180"
+                      />
+                    </span>
+                  </span>
+                  <span
+                    role="progressbar"
+                    aria-label={`${course.courseTitle} attendance`}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    {...(percentage === null
+                      ? { 'aria-valuetext': 'Not recorded' }
+                      : { 'aria-valuenow': percentage })}
+                    className="mt-4 block h-1.5 overflow-hidden rounded-full bg-line"
+                    data-color={color}
+                  >
+                    <span
+                      className={`block h-full rounded-full ${colors[color]}`}
+                      style={{ width: `${String(percentage ?? 0)}%` }}
+                    />
+                  </span>
+                </summary>
+                <div className="border-t border-line p-5 sm:p-6">
+                  <p className="text-sm font-semibold text-action">Class</p>
+                  <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
+                    {(
+                      [
+                        ['Course', course.courseTitle],
+                        ['Course Code', course.courseCode],
+                        ['Number of classes Conducted', course.totalMeetings],
+                        ['Number of classes Attended', course.present],
+                        [
+                          'Academic Term',
+                          info.terms.find((item) => item.id === course.termId)?.code ??
+                            'Unavailable',
+                        ],
+                        ['Attendance Percentage', label],
+                      ] as const
+                    ).map(([name, value]) => (
+                      <div key={name}>
+                        <dt className="text-muted">{name}</dt>
+                        <dd className="mt-1 font-medium">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {course.history.length ? (
+                    <div className="mt-6 overflow-x-auto">
+                      <table
+                        className="data-table w-full"
+                        aria-label={`${course.courseCode} meeting history`}
+                      >
+                        <thead>
+                          <tr>
+                            <th scope="col">Sr. no</th>
+                            <th scope="col">Date</th>
+                            <th scope="col">Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {course.history.map((row, index) => (
+                            <tr key={row.meetingId}>
+                              <td>{index + 1}</td>
+                              <td>
+                                <time dateTime={row.date}>{row.date}</time>
+                              </td>
+                              <td>{row.status === 'PRESENT' ? 'Present' : 'Absent'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <p className="mt-5 text-sm text-muted">No recorded meetings yet.</p>
                   )}
                 </div>
-              </div>
-              {course.history.length ? (
-                <div className="mt-4 overflow-x-auto">
-                  <table
-                    className="data-table min-w-[360px]"
-                    aria-label={`${course.courseCode} meeting history`}
-                  >
-                    <thead>
-                      <tr>
-                        <th scope="col">Date</th>
-                        <th scope="col">Time</th>
-                        <th scope="col">Status</th>
-                        <th scope="col">Changes</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {course.history.map((row) => (
-                        <tr key={row.meetingId}>
-                          <td>
-                            <time dateTime={row.date}>{row.date}</time>
-                          </td>
-                          <td>
-                            {row.startMin !== null && row.endMin !== null
-                              ? `${clock(row.startMin)}–${clock(row.endMin)}`
-                              : 'Time unavailable'}
-                          </td>
-                          <td>
-                            <StatusBadge tone={row.status === 'PRESENT' ? 'good' : 'danger'}>
-                              {row.status === 'PRESENT' ? 'Present' : 'Absent'}
-                            </StatusBadge>
-                          </td>
-                          <td>{row.corrected ? 'Corrected' : '—'}</td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <p className="mt-4 text-sm text-muted">No recorded meetings yet.</p>
-              )}
-            </section>
-          ))}
+              </details>
+            );
+          })}
         </div>
       )}
     </div>

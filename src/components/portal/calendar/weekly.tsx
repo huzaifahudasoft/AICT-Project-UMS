@@ -2,6 +2,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Columns3, List, MapPin } from 
 import { useState, useSyncExternalStore } from 'react';
 import { EmptyState } from '@/components/ui/feedback';
 import type { TimetableEntry } from '@/modules/calendar/dto';
+import { useAccount } from '../shell';
 import {
   Badge,
   clock,
@@ -23,7 +24,32 @@ function subscribe(refresh: () => void) {
   };
 }
 
-function Lesson({ entry, tools, grid }: { entry: TimetableEntry; tools: Tools; grid: boolean }) {
+function Lesson({
+  entry,
+  tools,
+  grid,
+  student,
+}: {
+  entry: TimetableEntry;
+  tools: Tools;
+  grid: boolean;
+  student: boolean;
+}) {
+  if (student)
+    return (
+      <article
+        aria-label={`${entry.courseTitle} · ${timeRange(entry)}`}
+        className={
+          grid
+            ? 'week-slot rounded-lg border-l-[3px] border-action bg-action/6 p-3 text-xs'
+            : 'm-3 rounded-xl bg-canvas/60 p-5 text-sm sm:m-4 sm:p-6'
+        }
+      >
+        <p className="font-semibold">{entry.teacherName ?? 'Teacher unavailable'}</p>
+        <p className="mt-2 wrap-anywhere">{entry.courseTitle}</p>
+        <p className="mt-2 text-muted">{entry.roomCode} (Class)</p>
+      </article>
+    );
   const draft = entry.status === 'DRAFT';
   return (
     <article
@@ -58,7 +84,7 @@ function Lesson({ entry, tools, grid }: { entry: TimetableEntry; tools: Tools; g
 }
 
 type Day = { name: string; date: string; today: boolean; entries: TimetableEntry[] };
-function WeekGrid({ days, tools }: { days: Day[]; tools: Tools }) {
+function WeekGrid({ days, tools, student }: { days: Day[]; tools: Tools; student: boolean }) {
   const starts = days.flatMap((day) => day.entries.map((e) => e.startMin));
   const hours = new Set(starts);
   if (starts.length) {
@@ -119,7 +145,13 @@ function WeekGrid({ days, tools }: { days: Day[]; tools: Tools }) {
                       {entries
                         .filter((e) => e.startMin === start)
                         .map((entry) => (
-                          <Lesson key={entry.id} entry={entry} tools={tools} grid />
+                          <Lesson
+                            key={entry.id}
+                            entry={entry}
+                            tools={tools}
+                            grid
+                            student={student}
+                          />
                         ))}
                     </div>
                   </td>
@@ -132,7 +164,7 @@ function WeekGrid({ days, tools }: { days: Day[]; tools: Tools }) {
   );
 }
 
-function Agenda({ days, tools }: { days: Day[]; tools: Tools }) {
+function Agenda({ days, tools, student }: { days: Day[]; tools: Tools; student: boolean }) {
   return (
     <section aria-label="Agenda List">
       {days
@@ -151,7 +183,7 @@ function Agenda({ days, tools }: { days: Day[]; tools: Tools }) {
             </h3>
             <div className="divide-y divide-line">
               {entries.map((entry) => (
-                <Lesson key={entry.id} entry={entry} tools={tools} grid={false} />
+                <Lesson key={entry.id} entry={entry} tools={tools} grid={false} student={student} />
               ))}
             </div>
           </section>
@@ -175,6 +207,8 @@ export function Weekly({
   entries: TimetableEntry[];
   tools: Tools;
 }) {
+  const { user } = useAccount();
+  const student = user.role === 'STUDENT';
   const large = useSyncExternalStore(
     subscribe,
     () => desktop().matches,
@@ -263,7 +297,11 @@ export function Weekly({
           ))}
         </div>
       </div>
-      {grid ? <WeekGrid days={days} tools={tools} /> : <Agenda days={days} tools={tools} />}
+      {grid ? (
+        <WeekGrid days={days} tools={tools} student={student} />
+      ) : (
+        <Agenda days={days} tools={tools} student={student} />
+      )}
       {!days.some((d) => d.entries.length) && (
         <EmptyState icon={CalendarDays} title="No classes this week">
           {entries.length

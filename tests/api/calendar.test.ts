@@ -525,6 +525,7 @@ it('labels only scoped slots, without granting access to unrelated course or roo
       courseTitle: 'Data Structures',
       section: 'A',
       roomCode: 'C-12',
+      teacherName: 'Ali Raza',
     },
   ]);
   expect(await labeled('teacher.ali')).toEqual(own);

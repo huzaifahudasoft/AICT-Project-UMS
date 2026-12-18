@@ -40,7 +40,8 @@ async function quickFill(page: Page, role: keyof typeof roles) {
     })
     .click();
   await expect(page).toHaveURL(`/${role.toLowerCase()}/calendar`);
-  await expect(page.getByRole('main')).toContainText('Asia/Karachi');
+  if (role === 'Student') await expect(page.getByRole('main')).not.toContainText('Asia/Karachi');
+  else await expect(page.getByRole('main')).toContainText('Asia/Karachi');
   await expect(grid(page)).toBeVisible();
 }
 
@@ -93,10 +94,21 @@ test('F05: demo quick-fill through Staff drafting, Admin publication and both re
 
   for (const role of ['Student', 'Teacher'] as const) {
     await quickFill(page, role);
-    await expect(revised).toContainText('PUBLISHED');
-    await expect(revised).toContainText('CS201');
-    await expect(revised).toContainText('Section A');
-    await expect(revised).toContainText('C-12');
+    if (role === 'Student') {
+      const card = grid(page)
+        .getByRole('article')
+        .filter({ hasText: 'Data Structures' })
+        .filter({ hasText: 'C-12' })
+        .first();
+      await expect(card).toContainText('Ali Raza');
+      await expect(card.locator('p')).toHaveCount(3);
+      await expect(card).not.toContainText(/PUBLISHED|Section|CS201/);
+    } else {
+      await expect(revised).toContainText('PUBLISHED');
+      await expect(revised).toContainText('CS201');
+      await expect(revised).toContainText('Section A');
+      await expect(revised).toContainText('C-12');
+    }
     await expect(grid(page).getByRole('button')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Create Draft Slot' })).toHaveCount(0);
     await examTab(page).click();
@@ -156,6 +168,10 @@ test('F05: responsive Monday–Sunday grid, date groups, keyboard controls and a
   page,
 }) => {
   await signIn(page, 'student01', undefined, '/student/calendar');
+  await expect(page).toHaveURL('/student/calendar');
+  await page.goto('/student/agenda');
+  await expect(page).toHaveURL('/student/calendar');
+  await expect(page.getByRole('main')).not.toContainText('Asia/Karachi');
   const week = grid(page);
   const agenda = page.getByRole('region', { name: 'Agenda List' });
   await expect(week.getByRole('columnheader')).toHaveCount(8);
@@ -175,9 +191,10 @@ test('F05: responsive Monday–Sunday grid, date groups, keyboard controls and a
   await noOverflow(page, 768);
   await page.setViewportSize({ width: 360, height: 800 });
   await expect(week).toHaveCount(0);
-  const group = agenda.getByRole('region').filter({ hasText: 'CS202' });
+  const group = agenda.getByRole('region').filter({ hasText: 'Programming Lab' });
   await expect(group.locator('h3 time[datetime]')).toHaveCount(1);
-  await expect(group).toContainText('09:00–10:00');
+  await expect(group).toContainText('Ali Raza');
+  await expect(group.getByRole('article').first().locator('p')).toHaveCount(3);
   await expect(group).toContainText('LAB-01');
   await noOverflow(page, 360);
   await page.getByRole('tab', { name: 'Weekly Classes' }).press('ArrowRight');

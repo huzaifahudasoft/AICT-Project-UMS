@@ -34,7 +34,8 @@ export function destination(role: Role, next?: string | null) {
       /^\/staff\/finance(?:\/invoices\/[a-f0-9]{24})?$/i.test(url.pathname));
   const studentPage =
     role === 'STUDENT' &&
-    (url.pathname === '/student/profile' ||
+    (url.pathname === '/student/agenda' ||
+      url.pathname === '/student/profile' ||
       url.pathname === '/student/datesheets' ||
       url.pathname === '/student/enrollment' ||
       url.pathname === '/student/finance' ||

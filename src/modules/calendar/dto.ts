@@ -53,6 +53,7 @@ const display = {
   courseTitle: z.string(),
   section: z.string(),
   roomCode: z.string(),
+  teacherName: z.string().optional(),
 };
 export const timetableEntry = z.discriminatedUnion('kind', [
   weeklySlot.extend(display),

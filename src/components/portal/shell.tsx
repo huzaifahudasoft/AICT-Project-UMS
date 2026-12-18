@@ -438,43 +438,49 @@ function Header() {
             {info.institution === 'Campus Atlas' ? 'UMS' : info.institution}
           </span>
         </div>
-        <label className="term-picker relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted md:w-auto md:max-w-44">
-          <CalendarDays size={18} className="pointer-events-none absolute md:left-3" aria-hidden />
-          <select
-            aria-label="Academic term"
-            className="control cursor-pointer appearance-none truncate pl-10 font-medium max-md:px-0 max-md:opacity-0 md:pr-8"
-            value={selected?.id ?? ''}
-            disabled={!info.terms.length}
-            onChange={(event) => {
-              const destination =
-                path === `${home}/calendar` ||
-                path === `${home}/qa` ||
-                path === `${home}/attendance` ||
-                path === `${home}/results` ||
-                path === '/teacher/assessments' ||
-                path === '/student/enrollment'
-                  ? path
-                  : home;
-              router.push(`${destination}?termId=${event.target.value}`);
-            }}
-          >
-            {!selected && (
-              <option value="" disabled>
-                No active term
-              </option>
-            )}
-            {info.terms.map((term) => (
-              <option key={term.id} value={term.id}>
-                {term.code}
-              </option>
-            ))}
-          </select>
-          <ChevronDown
-            size={16}
-            aria-hidden
-            className="pointer-events-none absolute right-2 hidden md:block"
-          />
-        </label>
+        {path !== '/student/enrollment' && (
+          <label className="term-picker relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted md:w-auto md:max-w-44">
+            <CalendarDays
+              size={18}
+              className="pointer-events-none absolute md:left-3"
+              aria-hidden
+            />
+            <select
+              aria-label="Academic term"
+              className="control cursor-pointer appearance-none truncate pl-10 font-medium max-md:px-0 max-md:opacity-0 md:pr-8"
+              value={selected?.id ?? ''}
+              disabled={!info.terms.length}
+              onChange={(event) => {
+                const destination =
+                  path === `${home}/calendar` ||
+                  path === `${home}/qa` ||
+                  path === `${home}/attendance` ||
+                  path === `${home}/results` ||
+                  path === '/teacher/assessments' ||
+                  path === '/student/enrollment'
+                    ? path
+                    : home;
+                router.push(`${destination}?termId=${event.target.value}`);
+              }}
+            >
+              {!selected && (
+                <option value="" disabled>
+                  No active term
+                </option>
+              )}
+              {info.terms.map((term) => (
+                <option key={term.id} value={term.id}>
+                  {term.code}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              size={16}
+              aria-hidden
+              className="pointer-events-none absolute right-2 hidden md:block"
+            />
+          </label>
+        )}
         <ThemePicker initial={user.theme} auth={auth} compact />
         <button
           type="button"

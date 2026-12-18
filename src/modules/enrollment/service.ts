@@ -192,6 +192,7 @@ export async function getMyEnrollments(actor: Principal, query: EnrollmentSearch
       ...record,
       ...sectionDto(section, labels),
       termCode: term.code,
+      semesterNo: section.semesterNo,
       termStatus: term.status,
       canRequestWithdrawal:
         term.status === 'ACTIVE' &&

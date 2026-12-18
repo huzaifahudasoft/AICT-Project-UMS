@@ -97,6 +97,7 @@ test('Student can open dated evidence for the seeded short attendance warning', 
   await expect(page.getByRole('dialog')).toBeVisible();
   await page.keyboard.press('Escape');
   await page.goto('/student/attendance');
+  await page.locator('details[aria-label="CS201 attendance"] summary').click();
   const evidence = page.getByRole('table', { name: 'CS201 meeting history' });
   await expect(evidence.locator('time[datetime]')).toHaveCount(5);
   await expect(evidence.getByText('Absent')).toHaveCount(2);

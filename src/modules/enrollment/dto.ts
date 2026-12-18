@@ -95,6 +95,7 @@ export const enrollment = enrollRequest.extend({
 export const ownEnrollment = enrollment.omit({ studentId: true }).extend({
   ...section.shape,
   termCode: z.string(),
+  semesterNo: z.int().positive().optional(),
   termStatus: z.enum(['ACTIVE', 'CLOSED']),
   canRequestWithdrawal: z.boolean(),
   pendingCaseNo: z.string().optional(),

@@ -42,10 +42,13 @@ test('T04: teacher records and corrects a complete sheet, student sees evidence 
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL('/login');
   await signIn(page, 'student01', undefined, '/student/attendance');
-  const course = page.getByRole('region', { name: 'CS202 attendance' });
+  const course = page.locator('details[aria-label="CS202 attendance"]');
   await expect(course).toContainText('60.00%');
-  await expect(course).toContainText('Short attendance');
+  await expect(course.getByRole('progressbar')).toHaveAttribute('data-color', 'red');
+  await course.locator('summary').click();
   await expect(course.getByRole('table')).toContainText(lastDate);
+  await expect(course.getByRole('columnheader')).toHaveText(['Sr. no', 'Date', 'Status']);
+  await expect(course).not.toContainText('Fine');
   await responsive(page);
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL('/login');
@@ -69,8 +72,9 @@ test('T04: teacher records and corrects a complete sheet, student sees evidence 
   await expect(page).toHaveURL('/login');
   await signIn(page, 'student01', undefined, '/student/attendance');
   await expect(course).toContainText('80.00%');
-  await expect(course).toContainText('Normal');
-  await expect(course).toContainText('Corrected');
+  await expect(course.getByRole('progressbar')).toHaveAttribute('data-color', 'amber');
+  await course.locator('summary').click();
+  await expect(course.getByRole('table')).toContainText(lastDate);
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL('/login');
   await signIn(page, 'admin', undefined, '/admin/attendance');

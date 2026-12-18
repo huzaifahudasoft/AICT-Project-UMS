@@ -104,9 +104,10 @@ export async function listCalendar(actor: Principal, query: CalendarSearch) {
     if (!section) throw new AppError('INTERNAL_ERROR');
     return { row, section };
   });
-  const { courses, rooms } = await repo.labels(
+  const { courses, rooms, teachers } = await repo.labels(
     visible.map(({ section }) => section.courseId),
     data.map((row) => row.roomId),
+    visible.map(({ section }) => section.teacherId),
   );
   return {
     total,
@@ -118,6 +119,7 @@ export async function listCalendar(actor: Principal, query: CalendarSearch) {
         courseCode: course?.code ?? 'Unknown course',
         courseTitle: course?.title ?? 'Course unavailable',
         roomCode: rooms.get(row.roomId) ?? 'Room unavailable',
+        teacherName: teachers.get(String(section.teacherId)) ?? 'Teacher unavailable',
       };
     }),
   };

@@ -68,14 +68,20 @@ export async function calendar(query: CalendarSearch, scope: Scope) {
   return { rows, sections: new Map(sections.map((o) => [String(o._id), o])) };
 }
 
-export async function labels(courseIds: DocumentId[], roomIds: string[]) {
-  const [courses, rooms] = await Promise.all([
+export async function labels(
+  courseIds: DocumentId[],
+  roomIds: string[],
+  teacherIds: DocumentId[] = [],
+) {
+  const [courses, rooms, teachers] = await Promise.all([
     db.courses.find({ _id: { $in: courseIds } }, 'code title').lean(),
     db.rooms.find({ _id: { $in: roomIds } }, 'code').lean(),
+    db.users.find({ _id: { $in: teacherIds } }, 'fullName').lean(),
   ]);
   return {
     courses: new Map(courses.map((c) => [String(c._id), c])),
     rooms: new Map(rooms.map((r) => [String(r._id), r.code])),
+    teachers: new Map(teachers.map((t) => [String(t._id), t.fullName])),
   };
 }
 

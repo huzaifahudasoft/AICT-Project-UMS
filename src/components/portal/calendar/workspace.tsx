@@ -27,15 +27,15 @@ const messages = {
 };
 
 export function CalendarWorkspace({ now }: { now: string }) {
-  const { info, termId } = useAccount();
+  const { info, termId, user } = useAccount();
   const term = info.terms.find((t) => (termId ? t.id === termId : t.status === 'ACTIVE'));
   if (!term)
     return (
       <div className="panel">
         <EmptyState title="No active term" icon={CalendarDays}>
           {info.terms.length
-            ? 'Choose an academic term to open the calendar.'
-            : 'The calendar will be available when a term is added.'}
+            ? `Choose an academic term to open the ${user.role === 'STUDENT' ? 'timetable' : 'calendar'}.`
+            : `The ${user.role === 'STUDENT' ? 'timetable' : 'calendar'} will be available when a term is added.`}
         </EmptyState>
       </div>
     );
@@ -104,18 +104,20 @@ function Calendar({ term, today }: { term: Term; today: string }) {
               {term.code}
               {term.status === 'CLOSED' && ' (closed)'}
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <Clock3 size={14} aria-hidden />
-              {term.timezone}
-            </span>
+            {user.role !== 'STUDENT' && (
+              <span className="inline-flex items-center gap-1.5">
+                <Clock3 size={14} aria-hidden />
+                {term.timezone}
+              </span>
+            )}
           </p>
         </div>
         <div className="flex items-center gap-2 print:hidden">
           <button
             type="button"
             className="icon-button"
-            title="Refresh calendar"
-            aria-label="Refresh calendar"
+            title={user.role === 'STUDENT' ? 'Refresh timetable' : 'Refresh calendar'}
+            aria-label={user.role === 'STUDENT' ? 'Refresh timetable' : 'Refresh calendar'}
             disabled={isFetching}
             onClick={() => void refetch()}
           >
@@ -150,7 +152,7 @@ function Calendar({ term, today }: { term: Term; today: string }) {
         <div className="panel">
           <div
             role="tablist"
-            aria-label="Calendar"
+            aria-label={user.role === 'STUDENT' ? 'Timetable' : 'Calendar'}
             className="flex items-stretch gap-2 border-b border-line px-3 pt-1 sm:gap-5 sm:px-5 print:hidden"
             onKeyDown={(event) => {
               const index = { ArrowRight: 1 - tab, ArrowLeft: 1 - tab, Home: 0, End: 1 }[event.key];

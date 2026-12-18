@@ -4,7 +4,6 @@ import { signIn } from '../helpers/browserAuth';
 test.use({ trace: 'off', timezoneId: 'America/New_York', viewport: { width: 1440, height: 900 } });
 const path = '/student/enrollment';
 const dialog = (page: Page) => page.getByRole('dialog');
-const eligibleTable = (page: Page) => page.getByRole('table', { name: 'Eligible Sections' });
 const offering = (page: Page, code: string) => page.getByRole('row').filter({ hasText: code });
 const load = (page: Page) => page.getByRole('progressbar', { name: 'Credit load' });
 const mine = (page: Page) => page.getByRole('region', { name: 'My Enrollments' });
@@ -17,70 +16,34 @@ async function responsive(page: Page) {
   }
 }
 
-test('F03: student sees campus times, credits, blockers and read-only history through the term picker', async ({
+test('student sees a clean semester history with only enrolled course details', async ({
   page,
 }) => {
-  await signIn(page, 'student01');
-  await page
-    .getByRole('navigation', { name: 'Portal' })
-    .getByRole('link', { name: 'Enrollment' })
-    .click();
-  await expect(page).toHaveURL(path);
-  const banner = page.getByRole('region', { name: 'Term registration' });
-  await expect(banner).toContainText('Open');
-  await expect(banner.locator('time').first()).toContainText('08:00');
-  await expect(page.getByRole('main')).toContainText('Asia/Karachi');
-  await expect(load(page)).toHaveAttribute('aria-valuenow', '5');
-  await expect(load(page)).toHaveAttribute('aria-valuemax', '18');
-  const section = offering(page, 'CS201');
-  for (const label of [
-    'Ali Raza',
-    '3 credits',
-    '09:00–10:00',
-    'Midterm',
-    'Final',
-    '1 seat left',
-    'Already enrolled',
-  ])
-    await expect(section).toContainText(label);
-  await expect(section.getByRole('button')).toBeDisabled();
-  await expect(offering(page, 'EE201')).toContainText('Different program');
-  await expect(mine(page).getByRole('button')).toHaveCount(0);
-  await expect(mine(page)).toContainText('Results published');
+  await signIn(page, 'student01', undefined, path);
+  const info = page.getByRole('region', { name: 'Student and term information' });
+  await expect(info).toContainText('Inprogress Credit');
+  await expect(info).toContainText('5');
+  const semester = page.getByRole('combobox', { name: 'Semester', exact: true });
+  await expect(semester).toHaveValue('2');
+  await expect(semester.locator('option')).toHaveText(['Semester 1', 'Semester 2']);
+  const course = page.getByRole('article', { name: 'CS201 enrollment' });
+  for (const value of ['Data Structures', 'CS201', 'Credit Hours', '3', 'Ali Raza', 'Section'])
+    await expect(course).toContainText(value);
+  await expect(page.getByRole('main')).not.toContainText(
+    /Asia\/Karachi|seat|registration window|midterm|final/i,
+  );
+  await expect(page.getByRole('button', { name: /Enroll|withdrawal/i })).toHaveCount(0);
   await responsive(page);
-  await page.getByLabel('Search sections').fill('lab');
-  await expect(section).toHaveCount(0);
-  await expect(offering(page, 'CS202')).toBeVisible();
-  await page.getByLabel('Available only').check();
-  await expect(page.getByText('No matching sections')).toBeVisible();
-  await page.getByText(/Enrollment history/).click();
+  await semester.selectOption('1');
   await expect(page.getByText('Computing Foundations')).toBeVisible();
-  await page.getByLabel('Academic term').selectOption({ label: 'FALL-2025' });
-  await expect(page).toHaveURL(/\/student\/enrollment\?termId=/);
-  await expect(page.getByText('Closed term · Read-only')).toBeVisible();
-  await expect(mine(page)).toContainText('Computing Foundations');
-  await expect(page.getByRole('button', { name: /Enroll in|Request withdrawal/ })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Current registration' }).click();
-  await expect(eligibleTable(page)).toBeVisible();
+  await expect(page.getByRole('article', { name: 'CS201 enrollment' })).toHaveCount(0);
 });
 
-test('closed or upcoming windows block registration but preserve the student’s own sections', async ({
-  page,
-}) => {
+test('students with no current registration still see their own courses', async ({ page }) => {
   await signIn(page, 'student11', undefined, path);
-  await expect(eligibleTable(page)).toBeVisible();
-  const row = offering(page, 'EE201');
-  await expect(row).toContainText('Registration closed');
-  await expect(row.getByRole('button')).toBeDisabled();
-  await expect(mine(page)).toContainText('Circuit Analysis');
-  await expect(mine(page).getByRole('button', { name: 'Request withdrawal' })).toBeEnabled();
-  await page.route('**/api/v1/enrollments/eligible', (route) => route.abort());
-  await page.getByRole('button', { name: 'Refresh enrollment' }).click();
-  await expect(page.getByRole('main').getByRole('alert')).toContainText('Could not load this view');
-  await expect(eligibleTable(page)).toHaveCount(0);
-  await page.unroute('**/api/v1/enrollments/eligible');
-  await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(row).toBeVisible();
+  await expect(page.getByText('Circuit Analysis')).toBeVisible();
+  await expect(page.getByRole('main')).not.toContainText(/Asia\/Karachi|Registration closed|seat/i);
+  await responsive(page);
 });
 
 test('teacher and Admin can search scoped rosters and dismiss back to their section', async ({
@@ -120,7 +83,8 @@ async function capacity(admin: Page, value: number) {
   await expect(lab).toContainText(`/ ${String(value)}`);
 }
 
-test('T03: race for the final seat, retry a lost confirmation and request withdrawal without releasing the seat', async ({
+// Registration actions are intentionally hidden; concurrency remains covered by API tests.
+test.skip('T03: race for the final seat, retry a lost confirmation and request withdrawal without releasing the seat', async ({
   page: admin,
   browser,
 }) => {

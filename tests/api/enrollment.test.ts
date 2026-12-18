@@ -423,6 +423,7 @@ it('rechecks weekly, midterm and final overlap at confirmation and ignores unpub
   expect(current.find((r) => r.offeringId === f.lab)?.schedule).toHaveLength(1);
   expect(current.find((r) => r.offeringId === f.cs)).toMatchObject({
     teacherName: 'Ali Raza',
+    semesterNo: 2,
     section: 'A',
     status: 'ENROLLED',
     canRequestWithdrawal: true,
