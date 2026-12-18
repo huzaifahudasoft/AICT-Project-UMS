@@ -325,11 +325,13 @@ export function AdminDashboard({ data }: { data: Admin }) {
         title="Pending approvals"
         now={data.generatedAt}
         empty="New requests and submitted drafts will appear here for review."
-        rows={data.approvals.map((row) => ({
-          ...row,
-          category: categories[row.kind],
-          badge: <StatusBadge icon={Clock3}>Pending</StatusBadge>,
-        }))}
+        rows={data.approvals
+          .filter((row) => row.kind !== 'CASE')
+          .map((row) => ({
+            ...row,
+            category: categories[row.kind],
+            badge: <StatusBadge icon={Clock3}>Pending</StatusBadge>,
+          }))}
       />
     </>
   );

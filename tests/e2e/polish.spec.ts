@@ -74,3 +74,57 @@ test('student datesheet, transcript and voucher print without portal chrome', as
     page.getByRole('button', { name: /Print Voucher/, includeHidden: true }),
   ).toBeHidden();
 });
+
+test('fresh theme follows OS once and exposes only light and dark choices', async ({
+  page,
+  context,
+}) => {
+  for (const scheme of ['dark', 'light'] as const) {
+    await context.clearCookies();
+    await page.emulateMedia({ colorScheme: scheme });
+    await page.goto('/login');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', scheme);
+    await expect(page.getByRole('button', { name: 'System theme' })).toHaveCount(0);
+    await expect(
+      page.getByRole('button', { name: `${scheme === 'dark' ? 'Dark' : 'Light'} theme` }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await expect(page).toHaveTitle(/UMS/);
+    await expect(page.getByText('Campus Atlas')).toHaveCount(0);
+  }
+});
+
+for (const [role, account] of [
+  ['admin', 'admin'],
+  ['teacher', 'teacher.ali'],
+  ['staff', 'staff.registrar'],
+  ['student', 'student01'],
+] as const) {
+  test(`${role} navigation hides retired workspaces and legacy URLs redirect`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await signIn(page, account);
+    await expect(page).toHaveURL(`/${role}`);
+    const nav = page.getByRole('navigation', { name: 'Portal' });
+    await expect(
+      nav.getByRole('link', { name: /Service cases|Course feedback|Case triage/i }),
+    ).toHaveCount(0);
+    if (role === 'student') {
+      await expect(nav.getByRole('link', { name: /Weekly agenda|Notices/i })).toHaveCount(0);
+      await expect(nav.getByRole('link', { name: 'Timetable' })).toBeVisible();
+      const links = await nav.getByRole('link').allTextContents();
+      expect(links.indexOf('DateSheet')).toBe(links.indexOf('My profile') - 1);
+    }
+    if (role === 'teacher') {
+      await expect(nav.getByRole('link', { name: /Today.s classes|My sections/i })).toHaveCount(0);
+      await expect(nav.getByRole('link', { name: 'Classes' })).toBeVisible();
+    }
+    if (role === 'admin' || role === 'student') {
+      await nav.getByRole('link', { name: 'DateSheet' }).click();
+      await expect(page).toHaveURL(`/${role}/datesheets`);
+      await expect(page.getByRole('heading', { name: 'DateSheet' })).toBeVisible();
+    }
+    for (const feature of ['cases', 'qa']) {
+      await page.goto(`/${role}/${feature}`);
+      await expect(page).toHaveURL(`/${role}`);
+    }
+  });
+}

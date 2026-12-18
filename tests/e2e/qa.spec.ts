@@ -8,7 +8,8 @@ async function signOut(page: Page) {
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL('/login');
 }
-test('anonymous feedback workspaces, suppression, submission and role isolation', async ({
+// The workspace is hidden until its redesign; API coverage remains active.
+test.skip('anonymous feedback workspaces, suppression, submission and role isolation', async ({
   page,
 }) => {
   test.setTimeout(120_000);

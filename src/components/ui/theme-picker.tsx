@@ -1,20 +1,31 @@
 'use client';
 
-import { Monitor, Moon, Sun } from 'lucide-react';
-import { useId, useRef, useState } from 'react';
+import { Moon, Sun } from 'lucide-react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { api, single, type BrowserSession } from '@/lib/auth/client';
 import { profile } from '@/modules/users/dto';
 
 const themes = [
-  { value: 'system', label: 'System', Icon: Monitor },
   { value: 'light', label: 'Light', Icon: Sun },
   { value: 'dark', label: 'Dark', Icon: Moon },
 ] as const;
 export type Theme = (typeof themes)[number]['value'];
 
-export function applyPreference(preference: string) {
+function resolvedPreference(preference: string): Theme {
   const value = preference.toLowerCase();
+  if (value === 'light' || value === 'dark') return value;
+  const saved = document.cookie
+    .split('; ')
+    .find((part) => part.startsWith('ums_theme='))
+    ?.slice(10);
+  if (saved === 'light' || saved === 'dark') return saved;
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+export function applyPreference(preference: string) {
+  const value = resolvedPreference(preference);
   document.documentElement.setAttribute('data-theme', value);
+  if (preference.toLowerCase() === 'system') return;
   const secure = location.protocol === 'https:' ? '; Secure' : '';
   document.cookie = `ums_theme=${value}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
 }
@@ -30,9 +41,24 @@ export function ThemePicker({
 }) {
   const id = useId();
   const menu = useRef<HTMLDivElement>(null);
-  const [preference, setTheme] = useState(initial.toLowerCase());
-  const theme = auth?.cache ? initial.toLowerCase() : preference;
-  const Current = themes.find((t) => t.value === theme)?.Icon ?? Monitor;
+  const theme = useSyncExternalStore(
+    (notify) => {
+      const observer = new MutationObserver(notify);
+      observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-theme'],
+      });
+      return () => {
+        observer.disconnect();
+      };
+    },
+    () => resolvedPreference(document.documentElement.dataset.theme ?? 'system'),
+    () => initial.toLowerCase(),
+  );
+  const Current = themes.find((t) => t.value === theme)?.Icon ?? Sun;
+  useEffect(() => {
+    applyPreference(initial);
+  }, [initial]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(false);
   async function choose(value: Theme) {
@@ -50,7 +76,6 @@ export function ThemePicker({
         void auth.cache?.invalidateQueries({ queryKey: ['users'] });
       }
       applyPreference(value);
-      setTheme(value);
       menu.current?.hidePopover();
     } catch {
       setError(true);

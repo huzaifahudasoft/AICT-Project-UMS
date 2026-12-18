@@ -1,4 +1,7 @@
-import { CasesPage } from '@/components/portal/cases/page';
-export default function Page() {
-  return <CasesPage role="STAFF" />;
+import { redirect } from 'next/navigation';
+import { requirePage } from '@/lib/auth/pages';
+
+export default async function Page() {
+  await requirePage('/staff', 'STAFF');
+  redirect('/staff');
 }

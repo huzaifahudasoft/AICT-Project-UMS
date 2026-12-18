@@ -28,9 +28,7 @@ export class RequestError extends Error {
 
 export const single = <T>(data: z.ZodType<T>) => z.object({ data });
 export function messageOf(error: unknown) {
-  return error instanceof RequestError
-    ? error.message
-    : 'Unable to reach Campus Atlas. Please try again.';
+  return error instanceof RequestError ? error.message : 'Unable to reach UMS. Please try again.';
 }
 
 export function leave(session: BrowserSession, expired = false) {

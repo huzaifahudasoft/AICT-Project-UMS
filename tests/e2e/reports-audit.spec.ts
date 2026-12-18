@@ -18,9 +18,9 @@ test('scoped report workspaces, CSV and immutable audit viewer', async ({ page }
   await expect(page.getByRole('table', { name: 'Enrollment report' })).toBeVisible();
   await page.getByLabel('Report kind').selectOption('finance-aging');
   await expect(page.getByRole('table', { name: 'Finance aging report' })).toContainText('PKR');
-  await page.getByLabel('Report kind').selectOption('qa-participation');
-  await expect(page.getByRole('table', { name: 'QA participation report' })).toBeVisible();
-  await expect(page.getByRole('main')).not.toContainText(/student01|ratings/i);
+  await expect(
+    page.getByLabel('Report kind').locator('option[value=qa-participation]'),
+  ).toHaveCount(0);
   await page.getByLabel('Report kind').selectOption('enrollment');
   const [download] = await Promise.all([
     page.waitForEvent('download'),
@@ -43,10 +43,7 @@ test('scoped report workspaces, CSV and immutable audit viewer', async ({ page }
   await responsive(page);
   await signOut(page);
   await signIn(page, 'staff.registrar', undefined, '/staff/reports');
-  await expect(page.getByLabel('Report kind').locator('option')).toHaveText([
-    'Enrollment',
-    'Cases',
-  ]);
+  await expect(page.getByLabel('Report kind').locator('option')).toHaveText(['Enrollment']);
   await expect(page.getByRole('button', { name: 'Export CSV' })).toHaveCount(0);
   await responsive(page);
   await page.goto('/staff/audit');

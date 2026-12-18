@@ -1,6 +1,6 @@
 import { CalendarPage } from '@/components/portal/calendar/page';
 
-export const metadata = { title: 'Calendar' };
+export const metadata = { title: 'Classes' };
 
 export default function Page({ searchParams }: PageProps<'/teacher/calendar'>) {
   return <CalendarPage role="TEACHER" searchParams={searchParams} />;

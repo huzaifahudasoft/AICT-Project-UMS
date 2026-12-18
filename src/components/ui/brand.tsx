@@ -16,7 +16,7 @@ export function Brand({ compact = false }: { compact?: boolean }) {
         <div
           className={`font-bold tracking-tight ${compact ? 'text-xl' : 'text-lg md:text-2xl lg:text-[28px]'}`}
         >
-          Campus Atlas
+          UMS
         </div>
         {!compact && (
           <div className="mt-1 hidden text-sm text-[#c7e0e4] md:block">

@@ -28,7 +28,7 @@ const form = settingsInput.extend({
     ),
 });
 const defaults = ({ branding, accentColor, timezone, contact, serviceCategories }: Settings) => ({
-  branding,
+  branding: branding === 'Campus Atlas' ? 'UMS' : branding,
   accentColor: accentColor ?? '#1D4ED8',
   timezone,
   contact,

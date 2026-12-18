@@ -7,6 +7,7 @@ export function TranscriptView({ data }: { data: Transcript }) {
     <article className="transcript grid gap-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
+          <p className="hidden text-sm print:block">UMS</p>
           <h2 className="subheading">Official Transcript</h2>
           <p className="mt-1 text-sm text-muted">
             {data.fullName} · {data.rollOrEmpId}

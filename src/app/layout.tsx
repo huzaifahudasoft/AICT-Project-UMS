@@ -4,8 +4,8 @@ import '@fontsource-variable/inter';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: { default: 'Campus Atlas | University Management System', template: '%s · Campus Atlas' },
-  description: 'Secure access to your Campus Atlas university account.',
+  title: { default: 'UMS | University Management System', template: '%s · UMS' },
+  description: 'Secure access to your UMS university account.',
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {

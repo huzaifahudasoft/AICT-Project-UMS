@@ -24,7 +24,8 @@ const actions = {
 export function StaffDashboard({ data }: { data: View<'STAFF'> }) {
   const { termId } = useAccount();
   const tool = useSearchParams().get('tool');
-  const active = data.queues.find((q) => q.grant === tool);
+  const queues = data.queues.filter((q) => q.grant !== 'cases.triage');
+  const active = queues.find((q) => q.grant === tool);
   if (!data.grants.length)
     return (
       <section className="panel col-span-full py-8">
@@ -51,8 +52,8 @@ export function StaffDashboard({ data }: { data: View<'STAFF'> }) {
         </EmptyState>
       </div>
     );
-  const jobs = data.queues.filter((q) => q.grant !== 'registry.read');
-  const rows = (active ? [active] : jobs.length ? jobs : data.queues)
+  const jobs = queues.filter((q) => q.grant !== 'registry.read');
+  const rows = (active ? [active] : jobs.length ? jobs : queues)
     .flatMap((queue) =>
       queue.items.map((row) => ({
         ...row,
@@ -78,13 +79,13 @@ export function StaffDashboard({ data }: { data: View<'STAFF'> }) {
           </StatusBadge>
         ))}
       </section>
-      {data.queues.map(({ grant, count }, i) => {
+      {queues.map(({ grant, count }, i) => {
         const { Icon, title } = deskTools[grant];
         const route = deskRoute(grant);
         return (
           <KpiCard
             key={grant}
-            columns={data.queues.length}
+            columns={queues.length}
             title={title}
             icon={Icon}
             color={i % 2 ? 'blue' : 'teal'}

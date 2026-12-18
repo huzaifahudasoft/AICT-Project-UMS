@@ -37,9 +37,7 @@ test('Admin sees labeled enrollment and PKR charts with equivalent tables and ca
   page,
 }) => {
   await openDashboard(page, 'admin', 'Admin');
-  await expect(page.getByRole('table', { name: 'Pending approvals' })).toContainText(
-    'DEMO-CASE-01',
-  );
+  await expect(page.locator('#approvals')).not.toContainText('DEMO-CASE-01');
   await expect(page.locator('#fees')).toContainText('PKR 150,000');
   await expect(page.locator('#enrollment')).toContainText('Data Structures');
   await responsive(page);
@@ -69,7 +67,8 @@ test('Teacher sees only assigned rosters, missing sheets and publication progres
   await responsive(page);
   await page.setViewportSize({ width: 768, height: 850 });
   await page.getByRole('button', { name: 'Expand sidebar' }).click();
-  await expect(page.getByRole('link', { name: 'My sections', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Classes', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'My sections', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Collapse sidebar' }).click();
   const showAll = page.getByRole('button', { name: /Show all \d+ sheets/ });
   if (await showAll.count()) await showAll.click();
@@ -88,7 +87,8 @@ test('Student can open dated evidence for the seeded short attendance warning', 
   await responsive(page);
   await page.setViewportSize({ width: 360, height: 800 });
   await page.getByRole('button', { name: 'Open menu' }).click();
-  await expect(page.getByRole('link', { name: 'Weekly agenda' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Timetable' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Weekly agenda' })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await page.getByRole('link', { name: 'View evidence' }).click();
   await expect(page).toHaveURL('/student/attendance');
@@ -104,7 +104,7 @@ test('Staff gets only the registrar’s department tools and filtered work', asy
   await openDashboard(page, 'staff.registrar', 'Staff');
   await expect(page.getByText('Computer Science', { exact: true })).toBeVisible();
   await expect(page.getByText('cases.triage')).toBeVisible();
-  await expect(page.getByRole('table', { name: 'Work queue' })).toContainText('Claim case');
+  await expect(page.locator('#work')).not.toContainText('Claim case');
   await expect(
     page.getByRole('link', { name: /Fee drafts|Receipt posting|People|Results/ }),
   ).toHaveCount(0);
@@ -115,7 +115,7 @@ test('Staff gets only the registrar’s department tools and filtered work', asy
     .click();
   await expect(page.getByRole('heading', { name: 'Nothing waiting' })).toBeVisible();
   await page.getByRole('link', { name: 'All queues' }).click();
-  await expect(page.getByText('DEMO-CASE-01')).toBeVisible();
+  await expect(page.getByText('DEMO-CASE-01')).toHaveCount(0);
   await page.goto('/staff?tool=finance.post');
   await expect(page.getByRole('heading', { name: 'Access denied' })).toBeVisible();
   await expect(page.getByText('Outstanding voucher')).toHaveCount(0);
@@ -133,9 +133,7 @@ test('a failed dashboard read offers a retry without exposing stale records', as
   await expect(page.locator('#sections')).toContainText('Circuit Analysis');
 });
 
-test('Light and Dark persist in the account and SSR at first paint; only System follows the OS', async ({
-  page,
-}) => {
+test('Light and Dark persist in the account and SSR at first paint', async ({ page }) => {
   await openDashboard(page, 'student01', 'Student');
   await expect(page.locator('#results')).toContainText('3.58');
   await expect(page.locator('#results')).toContainText('3.36');
@@ -179,12 +177,7 @@ test('Light and Dark persist in the account and SSR at first paint; only System 
     await expect(page.getByRole('navigation')).toHaveCount(0);
     await page.emulateMedia({ media: 'screen' });
   }
-  await page.getByRole('button', { name: 'System theme' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'system');
-  await page.emulateMedia({ colorScheme: 'dark' });
-  await expect(body).toHaveCSS('background-color', 'rgb(11, 18, 32)');
-  await page.emulateMedia({ colorScheme: 'light' });
-  await expect(body).toHaveCSS('background-color', 'rgb(244, 247, 251)');
+  await expect(page.getByRole('button', { name: 'System theme' })).toHaveCount(0);
 });
 
 test('Admin quick-create gives new Staff contact guidance but no delegated queues', async ({

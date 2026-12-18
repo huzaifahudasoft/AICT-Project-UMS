@@ -45,7 +45,7 @@ export async function Frame({
           {children}
         </main>
         <footer className="flex items-center justify-between gap-2 border-t border-line py-3 text-xs text-muted md:py-5">
-          <span>© {new Date().getFullYear()} Campus Atlas</span>
+          <span>© {new Date().getFullYear()} UMS</span>
           {!csrfToken && (
             <Link
               href="/#status"

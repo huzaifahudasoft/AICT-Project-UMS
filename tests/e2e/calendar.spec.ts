@@ -34,7 +34,10 @@ async function quickFill(page: Page, role: keyof typeof roles) {
   await expect(page.getByRole('heading', { name: `${role} portal` })).toBeVisible();
   await page
     .getByRole('navigation', { name: 'Portal' })
-    .getByRole('link', { name: 'Calendar', exact: true })
+    .getByRole('link', {
+      name: role === 'Student' ? 'Timetable' : role === 'Teacher' ? 'Classes' : 'Calendar',
+      exact: true,
+    })
     .click();
   await expect(page).toHaveURL(`/${role.toLowerCase()}/calendar`);
   await expect(page.getByRole('main')).toContainText('Asia/Karachi');

@@ -1,4 +1,7 @@
-import { QaPage } from '@/components/portal/qa/page';
-export default function Page() {
-  return <QaPage role="STUDENT" />;
+import { redirect } from 'next/navigation';
+import { requirePage } from '@/lib/auth/pages';
+
+export default async function Page() {
+  await requirePage('/student', 'STUDENT');
+  redirect('/student');
 }

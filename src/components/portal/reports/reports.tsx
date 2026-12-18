@@ -34,12 +34,13 @@ export function ReportsView({ choices }: { choices: Choices }) {
   const staff = user.role === 'STAFF';
   const permitted: Kind[] =
     user.role === 'ADMIN'
-      ? (Object.keys(names) as Kind[])
+      ? (Object.keys(names) as Kind[]).filter(
+          (kind) => kind !== 'cases' && kind !== 'qa-participation',
+        )
       : user.role === 'TEACHER'
         ? ['enrollment', 'attendance-risk', 'results-distribution']
         : [
             ...(user.capabilities.includes('registry.read') ? ['enrollment' as const] : []),
-            ...(user.capabilities.includes('cases.triage') ? ['cases' as const] : []),
             ...(user.capabilities.includes('finance.draft') ||
             user.capabilities.includes('finance.post')
               ? ['finance-aging' as const]

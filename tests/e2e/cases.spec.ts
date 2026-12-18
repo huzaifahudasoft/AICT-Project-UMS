@@ -4,7 +4,8 @@ async function signOut(page: Page) {
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL('/login');
 }
-test('student correction, staff public and internal triage, admin approval and role isolation', async ({
+// The workspace is hidden until its redesign; API coverage remains active.
+test.skip('student correction, staff public and internal triage, admin approval and role isolation', async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -69,7 +70,7 @@ test('student correction, staff public and internal triage, admin approval and r
   await expect(page.getByRole('heading', { name: 'Access denied' })).toBeVisible();
 });
 
-test('withdrawal request releases one seat only after Admin approval', async ({ page }) => {
+test.skip('withdrawal request releases one seat only after Admin approval', async ({ page }) => {
   test.setTimeout(120_000);
   await signIn(page, 'student10', undefined, '/student/enrollment');
   const section = page.getByRole('row').filter({ hasText: 'CS201' });

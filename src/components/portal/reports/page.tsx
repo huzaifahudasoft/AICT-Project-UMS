@@ -16,7 +16,7 @@ export async function ReportsPage({ role, audit = false }: { role: Role; audit?:
       role === 'TEACHER' ||
       (role === 'STAFF' &&
         !!actor.user.departmentId &&
-        ['registry.read', 'cases.triage', 'finance.draft', 'finance.post'].some((g) =>
+        ['registry.read', 'finance.draft', 'finance.post'].some((g) =>
           actor.capabilities.includes(g),
         ));
   if (!allowed)

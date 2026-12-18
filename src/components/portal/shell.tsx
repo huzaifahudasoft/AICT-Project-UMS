@@ -22,7 +22,6 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ReceiptText,
-  School,
   Settings,
   UserRound,
   Users,
@@ -138,19 +137,13 @@ const routes: Record<Role, Route[]> = {
     { href: '/admin/results', title: 'Results', Icon: GraduationCap, capability: 'catalog.manage' },
     { href: '#enrollment', title: 'Enrollment', Icon: BookOpen, capability: 'catalog.manage' },
     { href: '/admin/finance', title: 'Finance', Icon: Wallet, capability: 'finance.issue' },
+    { href: '/admin/settings', title: 'Settings', Icon: Settings, capability: 'catalog.manage' },
     {
-      href: '/admin/cases',
-      title: 'Service cases',
-      Icon: ClipboardCheck,
-      capability: 'cases.decide',
-    },
-    {
-      href: '/admin/qa',
-      title: 'Course feedback',
-      Icon: ClipboardCheck,
+      href: '/admin/datesheets',
+      title: 'DateSheet',
+      Icon: CalendarDays,
       capability: 'catalog.manage',
     },
-    { href: '/admin/settings', title: 'Settings', Icon: Settings, capability: 'catalog.manage' },
   ],
   TEACHER: [
     {
@@ -166,14 +159,8 @@ const routes: Record<Role, Route[]> = {
       capability: 'sections.assigned',
     },
     {
-      href: '#today',
-      title: 'Today’s classes',
-      Icon: CalendarDays,
-      capability: 'sections.assigned',
-    },
-    {
       href: '/teacher/calendar',
-      title: 'Calendar',
+      title: 'Classes',
       Icon: CalendarRange,
       capability: 'sections.assigned',
     },
@@ -183,7 +170,6 @@ const routes: Record<Role, Route[]> = {
       Icon: ClipboardList,
       capability: 'attendance.record',
     },
-    { href: '#sections', title: 'My sections', Icon: School, capability: 'sections.assigned' },
     {
       href: '/teacher/assessments',
       title: 'Assessments',
@@ -195,12 +181,6 @@ const routes: Record<Role, Route[]> = {
       title: 'Results',
       Icon: GraduationCap,
       capability: 'results.publish',
-    },
-    {
-      href: '/teacher/qa',
-      title: 'Course feedback',
-      Icon: ClipboardCheck,
-      capability: 'sections.assigned',
     },
   ],
   STUDENT: [
@@ -216,10 +196,9 @@ const routes: Record<Role, Route[]> = {
       Icon: BookOpen,
       capability: 'enrollment.self',
     },
-    { href: '#agenda', title: 'Weekly agenda', Icon: CalendarDays, capability: 'enrollment.self' },
     {
       href: '/student/calendar',
-      title: 'Calendar',
+      title: 'Timetable',
       Icon: CalendarRange,
       capability: 'enrollment.self',
     },
@@ -230,15 +209,13 @@ const routes: Record<Role, Route[]> = {
       capability: 'attendance.self',
     },
     { href: '/student/results', title: 'Results', Icon: GraduationCap, capability: 'results.self' },
+    { href: '/student/finance', title: 'Fees', Icon: Wallet, capability: 'invoices.self' },
     {
-      href: '/student/qa',
-      title: 'Course feedback',
-      Icon: ClipboardCheck,
+      href: '/student/datesheets',
+      title: 'DateSheet',
+      Icon: CalendarDays,
       capability: 'enrollment.self',
     },
-    { href: '/student/finance', title: 'Fees', Icon: Wallet, capability: 'invoices.self' },
-    { href: '/student/cases', title: 'Service cases', Icon: Inbox, capability: 'cases.submit' },
-    { href: '#notices', title: 'Notices', Icon: Megaphone, capability: 'notifications.self' },
   ],
   STAFF: [
     { href: '/staff/reports', title: 'Reports', Icon: ClipboardList, capability: 'reports.staff' },
@@ -254,11 +231,13 @@ const routes: Record<Role, Route[]> = {
       Icon: CalendarRange,
       capability: 'calendar.draft',
     },
-    ...staffGrants.map((grant) => ({
-      ...deskTools[grant],
-      href: grant === 'calendar.draft' ? '/staff?tool=calendar.draft' : deskRoute(grant),
-      capability: grant,
-    })),
+    ...staffGrants
+      .filter((grant) => grant !== 'cases.triage')
+      .map((grant) => ({
+        ...deskTools[grant],
+        href: grant === 'calendar.draft' ? '/staff?tool=calendar.draft' : deskRoute(grant),
+        capability: grant,
+      })),
   ],
 };
 
@@ -334,7 +313,7 @@ function Navigation({
           .filter((link) =>
             link.capability === 'reports.staff'
               ? !!user.departmentId &&
-                ['registry.read', 'cases.triage', 'finance.draft', 'finance.post'].some((grant) =>
+                ['registry.read', 'finance.draft', 'finance.post'].some((grant) =>
                   user.capabilities.includes(grant),
                 )
               : user.capabilities.includes(link.capability),
@@ -452,8 +431,11 @@ function Header() {
         </dialog>
         <div className="flex min-w-0 flex-1 items-center gap-2 text-sm font-semibold md:text-base">
           <Landmark className="hidden shrink-0 text-action md:block" size={20} aria-hidden />
-          <span title={info.institution} className="line-clamp-2 wrap-anywhere md:truncate">
-            {info.institution}
+          <span
+            title={info.institution === 'Campus Atlas' ? 'UMS' : info.institution}
+            className="line-clamp-2 wrap-anywhere md:truncate"
+          >
+            {info.institution === 'Campus Atlas' ? 'UMS' : info.institution}
           </span>
         </div>
         <label className="term-picker relative flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-muted md:w-auto md:max-w-44">
@@ -614,8 +596,7 @@ export function PortalShell({
     cache,
   );
   useEffect(() => {
-    if (document.documentElement.dataset.theme !== user.theme.toLowerCase())
-      applyPreference(user.theme);
+    applyPreference(user.theme);
   }, [user.theme]);
   useEffect(() => {
     const timer = setTimeout(() => {

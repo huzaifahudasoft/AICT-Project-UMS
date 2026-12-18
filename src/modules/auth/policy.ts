@@ -20,9 +20,13 @@ export function destination(role: Role, next?: string | null) {
   if (!url) return home;
   const adminPage =
     role === 'ADMIN' &&
-    (['/admin/people', '/admin/academics', '/admin/settings', '/admin/finance'].includes(
-      url.pathname,
-    ) ||
+    ([
+      '/admin/people',
+      '/admin/academics',
+      '/admin/settings',
+      '/admin/finance',
+      '/admin/datesheets',
+    ].includes(url.pathname) ||
       /^\/admin\/finance\/invoices\/[a-f0-9]{24}$/i.test(url.pathname));
   const staffPage =
     role === 'STAFF' &&
@@ -30,7 +34,8 @@ export function destination(role: Role, next?: string | null) {
       /^\/staff\/finance(?:\/invoices\/[a-f0-9]{24})?$/i.test(url.pathname));
   const studentPage =
     role === 'STUDENT' &&
-    (url.pathname === '/student/enrollment' ||
+    (url.pathname === '/student/datesheets' ||
+      url.pathname === '/student/enrollment' ||
       url.pathname === '/student/finance' ||
       /^\/student\/finance\/invoices\/[a-f0-9]{24}$/i.test(url.pathname));
   if (

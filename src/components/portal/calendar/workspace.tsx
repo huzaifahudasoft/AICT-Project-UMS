@@ -88,8 +88,16 @@ function Calendar({ term, today }: { term: Term; today: string }) {
     <div className="wrap-anywhere">
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3 md:mb-6">
         <div>
-          <span className="hidden text-sm print:block">{info.institution}</span>
-          <h1 className="heading max-md:text-2xl">Calendar</h1>
+          <span className="hidden text-sm print:block">
+            {info.institution === 'Campus Atlas' ? 'UMS' : info.institution}
+          </span>
+          <h1 className="heading max-md:text-2xl">
+            {user.role === 'STUDENT'
+              ? 'Timetable'
+              : user.role === 'TEACHER'
+                ? 'Classes'
+                : 'Calendar'}
+          </h1>
           <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
             {draft && <span>{info.department} ·</span>}
             <span>

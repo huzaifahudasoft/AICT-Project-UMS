@@ -16,7 +16,9 @@ export function VoucherPrint({ invoice }: { invoice: Invoice }) {
     <article className="voucher panel grid gap-4 p-4 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="subheading">{snapshot?.institution ?? 'Campus Atlas'}</h2>
+          <h2 className="subheading">
+            {snapshot?.institution === 'Campus Atlas' ? 'UMS' : (snapshot?.institution ?? 'UMS')}
+          </h2>
           <p className="font-semibold">Fee Voucher · {invoice.voucherNo ?? 'Draft'}</p>
         </div>
         <button
