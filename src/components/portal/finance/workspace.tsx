@@ -246,7 +246,7 @@ export function FinanceWorkspace({
             </div>
           )}
           {tab === 'templates' && admin ? (
-            <section className="panel grid gap-3 p-4">
+            <section className="panel grid gap-4 p-6">
               <h2 className="subheading">Fee Templates</h2>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label="Program filter">
@@ -316,7 +316,7 @@ export function FinanceWorkspace({
               )}
             </section>
           ) : (
-            <section className="panel grid gap-3 p-4">
+            <section className="panel grid gap-4 p-6">
               <h2 className="subheading">Invoices &amp; Ledger</h2>
               <Field label="Filter">
                 <select
@@ -348,7 +348,7 @@ export function FinanceWorkspace({
                 <EmptyState title="No invoices">Invoices will appear here.</EmptyState>
               ) : (
                 rows.map((r) => (
-                  <article key={r.id} className="grid gap-2 rounded border border-line p-3">
+                  <article key={r.id} className="grid gap-3 rounded-xl border border-line p-5">
                     <div className="flex flex-wrap justify-between gap-2">
                       <Link className="text-link font-semibold" href={`${root}/invoices/${r.id}`}>
                         {r.voucherNo ??

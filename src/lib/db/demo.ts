@@ -391,7 +391,7 @@ async function services(add: Add, { at, day }: Calendar, admin: DocumentId) {
       issuedAt: at(-20),
       issuedBy: admin,
       snapshot: {
-        institution: 'Campus Atlas',
+        institution: 'UMS',
         student: names[student],
         program,
         term: current,

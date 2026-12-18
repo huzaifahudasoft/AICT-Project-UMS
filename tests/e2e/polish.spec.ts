@@ -61,7 +61,7 @@ test('student datesheet, transcript and voucher print without portal chrome', as
   await page.emulateMedia({ media: 'print' });
   await expect(page.getByRole('heading', { name: 'Official Transcript' })).toBeVisible();
   await expect(page.locator('header')).toBeHidden();
-  await expect(page.locator('.transcript table').first()).toBeVisible();
+  await expect(page.locator('.transcript table:visible').first()).toBeVisible();
   await page.emulateMedia({ media: 'screen' });
   await page.goto('/student/finance');
   await page.getByRole('link', { name: /DEMO-STUDENT02/ }).click();
@@ -107,6 +107,13 @@ for (const [role, account] of [
     await expect(
       nav.getByRole('link', { name: /Service cases|Course feedback|Case triage/i }),
     ).toHaveCount(0);
+    if (role === 'staff') {
+      await expect(nav.getByRole('link', { name: /Notices|Notice drafts/i })).toHaveCount(0);
+      await page.goto('/staff/notices');
+      await expect(page).toHaveURL('/staff');
+      await page.goto('/staff?tool=notices.draft');
+      await expect(page).toHaveURL('/staff');
+    }
     if (role === 'student') {
       await expect(nav.getByRole('link', { name: /Weekly agenda|Notices/i })).toHaveCount(0);
       await expect(nav.getByRole('link', { name: 'Timetable' })).toBeVisible();
@@ -120,7 +127,7 @@ for (const [role, account] of [
     if (role === 'admin' || role === 'student') {
       await nav.getByRole('link', { name: 'DateSheet' }).click();
       await expect(page).toHaveURL(`/${role}/datesheets`);
-      await expect(page.getByRole('heading', { name: 'DateSheet' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'DateSheet', exact: true })).toBeVisible();
     }
     for (const feature of ['cases', 'qa']) {
       await page.goto(`/${role}/${feature}`);
@@ -156,3 +163,83 @@ test('student overview and profile support an optional avatar', async ({ page })
   await page.getByRole('button', { name: 'Remove picture' }).click();
   await expect(page.getByLabel('Profile initials')).toBeVisible();
 });
+
+for (const [account, paths] of [
+  [
+    'admin',
+    [
+      '/admin',
+      '/admin/academics',
+      '/admin/people',
+      '/admin/finance',
+      '/admin/announcements',
+      '/admin/datesheets',
+      '/admin/reports',
+      '/admin/audit',
+      '/admin/settings',
+    ],
+  ],
+  [
+    'staff.registrar',
+    ['/staff', '/staff/registry', '/staff/calendar', '/staff/announcements', '/staff/reports'],
+  ],
+  ['staff.finance', ['/staff/finance']],
+  [
+    'teacher.ali',
+    [
+      '/teacher',
+      '/teacher/calendar',
+      '/teacher/attendance',
+      '/teacher/assessments',
+      '/teacher/results',
+      '/teacher/announcements',
+      '/teacher/reports',
+    ],
+  ],
+  [
+    'student01',
+    [
+      '/student',
+      '/student/enrollment',
+      '/student/calendar',
+      '/student/attendance',
+      '/student/results',
+      '/student/finance',
+      '/student/datesheets',
+      '/student/profile',
+    ],
+  ],
+] as const) {
+  test(`${account} main pages fit light and dark themes at all breakpoints`, async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors: string[] = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('console', (message) => {
+      if (message.type() === 'error') errors.push(message.text());
+    });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await signIn(page, account);
+    await expect(page.getByRole('heading', { name: /portal$/ })).toBeVisible();
+    for (const theme of ['Light', 'Dark'] as const) {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.getByRole('button', { name: `${theme} theme`, exact: true }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme.toLowerCase());
+      for (const path of paths) {
+        await page.goto(path);
+        await expect(page.getByRole('main')).toBeVisible();
+        await expect(page.getByText('Campus Atlas')).toHaveCount(0);
+        if (path !== '/admin/settings')
+          await expect(page.getByRole('main')).not.toContainText('Asia/Karachi');
+        for (const width of [360, 768, 1440]) {
+          await page.setViewportSize({ width, height: 900 });
+          await expect
+            .poll(() => page.evaluate(() => document.documentElement.scrollWidth), {
+              message: `${theme} ${path} ${String(width)}`,
+            })
+            .toBe(width);
+        }
+      }
+    }
+    expect(errors).toEqual([]);
+  });
+}

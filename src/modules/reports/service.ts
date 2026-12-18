@@ -58,7 +58,7 @@ export async function portalInfo(actor: Principal) {
   const institution =
     typeof branding === 'string'
       ? branding
-      : (names?.institution ?? names?.institutionName ?? names?.name ?? 'Campus Atlas');
+      : (names?.institution ?? names?.institutionName ?? names?.name ?? 'UMS');
   return {
     ...overview,
     institution,

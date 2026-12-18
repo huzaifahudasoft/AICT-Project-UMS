@@ -261,7 +261,6 @@ export function ReportsView({ choices }: { choices: Choices }) {
                 timeStyle: 'short',
                 timeZone: 'Asia/Karachi',
               }).format(new Date(query.data.generatedAt))}{' '}
-              · Karachi
             </span>
           </section>
           {!rows.length ? (

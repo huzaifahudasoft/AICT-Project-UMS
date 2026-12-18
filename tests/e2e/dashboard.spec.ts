@@ -109,7 +109,7 @@ test('Student can open dated evidence for the seeded short attendance warning', 
 test('Staff gets only the registrar’s department tools and filtered work', async ({ page }) => {
   await openDashboard(page, 'staff.registrar', 'Staff');
   await expect(page.getByText('Computer Science', { exact: true })).toBeVisible();
-  await expect(page.getByText('cases.triage')).toBeVisible();
+  await expect(page.getByText('cases.triage')).toHaveCount(0);
   await expect(page.locator('#work')).not.toContainText('Claim case');
   await expect(
     page.getByRole('link', { name: /Fee drafts|Receipt posting|People|Results/ }),
@@ -155,6 +155,14 @@ test('Light and Dark persist in the account and SSR at first paint', async ({ pa
     requestAnimationFrame(capture);
   });
   const body = page.locator('body');
+  const light = page.getByRole('button', { name: 'Light theme' });
+  if ((await light.getAttribute('aria-pressed')) !== 'true') {
+    const response = page.waitForResponse(
+      (r) => r.url().endsWith('/api/v1/me') && r.request().method() === 'PATCH',
+    );
+    await light.click();
+    expect((await response).status()).toBe(200);
+  }
   for (const [theme, canvas, background, os] of [
     ['Dark', '#0b1220', 'rgb(11, 18, 32)', 'light'],
     ['Light', '#f4f7fb', 'rgb(244, 247, 251)', 'dark'],

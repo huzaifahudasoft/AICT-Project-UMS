@@ -203,7 +203,7 @@ export function SlotDialog({ change, close, saved, ...props }: Props) {
           {entry.kind === 'CLASS'
             ? `${weekdays[entry.weekday - 1] ?? ''}, ${dateLabel(entry.effectiveFrom)} – ${dateLabel(entry.effectiveTo)}`
             : `${entry.kind} · ${dateLabel(entry.date)}`}{' '}
-          · {timeRange(entry)} ({props.term.timezone})
+          · {timeRange(entry)}
         </p>
         <p className="mt-4 text-sm">
           {cancel
@@ -310,7 +310,7 @@ function Editor({
           }}
         >
           <p className="mb-4 text-sm text-muted">
-            {term.code} · {term.timezone}
+            {term.code}
             {entry && ` · Version ${String(entry.version)}`}
           </p>
           <fieldset disabled={pending} className="grid min-w-0 gap-3 sm:grid-cols-2">

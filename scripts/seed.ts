@@ -103,7 +103,7 @@ export async function seed(db: mongo.Db, env: ServerEnv, renew: RenewLease) {
 }
 
 export function printAccess(env: ServerEnv) {
-  console.log(`Campus Atlas: ${env.APP_ORIGIN}`);
+  console.log(`UMS: ${env.APP_ORIGIN}`);
   if (env.APP_ENV === 'production') return;
   const file = accessFile(env);
   console.log(

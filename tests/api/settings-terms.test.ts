@@ -124,7 +124,7 @@ it('validates branding and immutable policy revisions and preserves issued invoi
     await db.audit
       .findOne({ action: 'settings.update', 'sanitizedDiff.after': 'New Campus' })
       .lean(),
-  ).toMatchObject({ sanitizedDiff: { before: 'Campus Atlas', after: 'New Campus' } });
+  ).toMatchObject({ sanitizedDiff: { before: 'UMS', after: 'New Campus' } });
   const student = await db.users.findOne({ email: 'student12@example.test' }).lean().orFail();
   const term = await db.terms.findOne({ status: 'ACTIVE' }).lean().orFail();
   const tpl = await template.POST(

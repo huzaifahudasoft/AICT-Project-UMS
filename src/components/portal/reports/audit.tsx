@@ -124,17 +124,16 @@ export function AuditView() {
         </div>
       ) : (
         <>
-          <div className="grid gap-3">
+          <div className="grid gap-4">
             {query.data.data.map((row) => (
-              <article className="panel min-w-0 space-y-2 p-4" key={row.id}>
+              <article className="panel min-w-0 space-y-3 p-6" key={row.id}>
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge>{row.action}</StatusBadge>
-                  <span className="text-sm text-muted">{formatDate(row.createdAt)} · Karachi</span>
+                  <span className="text-sm text-muted">{formatDate(row.createdAt)}</span>
                 </div>
                 <p className="text-sm wrap-anywhere">
                   Actor: {row.actorId ?? 'System'} · {row.entityType} · {row.entityId}
                 </p>
-                <p className="text-sm text-muted wrap-anywhere">Request ID: {row.requestId}</p>
                 <button
                   className="secondary"
                   onClick={() => {

@@ -282,7 +282,7 @@ export async function issueInvoice(
         issuedBy: actor.user._id,
         installments,
         snapshot: {
-          institution: z.string().parse(setting?.value ?? 'Campus Atlas'),
+          institution: z.string().parse(setting?.value ?? 'UMS'),
           student: { name: student.fullName, rollOrEmpId: student.rollOrEmpId },
           program: { code: program.code, name: program.name },
           term: { code: term.code },

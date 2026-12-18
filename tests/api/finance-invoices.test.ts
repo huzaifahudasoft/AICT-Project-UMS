@@ -114,7 +114,7 @@ it('F07/B07 revisions, department scope, draft validation, issue replay and void
   expect((await patch(split, version)).status).toBe(409);
   const stored = await db.invoices.findById(id).lean().orFail();
   expect(stored.snapshot).toMatchObject({
-    institution: 'Campus Atlas',
+    institution: 'UMS',
     lines,
     installments: split,
   });

@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarDays, Clock3, FileText, Plus, RefreshCw } from 'lucide-react';
+import { CalendarDays, FileText, Plus, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/ui/feedback';
 import { Saved } from '@/components/ui/form';
@@ -105,12 +105,6 @@ function Calendar({ term, today }: { term: Term; today: string }) {
               {term.code}
               {term.status === 'CLOSED' && ' (closed)'}
             </span>
-            {user.role !== 'STUDENT' && user.role !== 'TEACHER' && (
-              <span className="inline-flex items-center gap-1.5">
-                <Clock3 size={14} aria-hidden />
-                {term.timezone}
-              </span>
-            )}
           </p>
         </div>
         <div className="flex items-center gap-2 print:hidden">

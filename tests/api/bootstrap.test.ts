@@ -187,7 +187,7 @@ it('T11: bootstraps an empty registry, then preserves every ID, edit, balance an
   const passwordHash = await bcrypt.hash(randomUUID(), 12);
   await models.users.updateOne(student, { $set: { fullName: 'Edited Name', passwordHash } });
   expect(await models.settings.findOne({ key: 'branding' })).toMatchObject({
-    value: 'Campus Atlas',
+    value: 'UMS',
   });
   await models.settings.updateOne({ key: 'branding' }, { $set: { value: 'Edited Campus' } });
   await models.counters.updateOne({ namespace: 'voucher' }, { $inc: { value: 5 } });

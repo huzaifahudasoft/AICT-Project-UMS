@@ -24,9 +24,11 @@ const actions = {
 export function StaffDashboard({ data }: { data: View<'STAFF'> }) {
   const { termId } = useAccount();
   const tool = useSearchParams().get('tool');
-  const queues = data.queues.filter((q) => q.grant !== 'cases.triage');
+  const queues = data.queues.filter(
+    (q) => q.grant !== 'cases.triage' && q.grant !== 'notices.draft',
+  );
   const active = queues.find((q) => q.grant === tool);
-  if (!data.grants.length)
+  if (!queues.length)
     return (
       <section className="panel col-span-full py-8">
         <EmptyState icon={ShieldOff} title="No desk permissions assigned">
@@ -71,14 +73,6 @@ export function StaffDashboard({ data }: { data: View<'STAFF'> }) {
     .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   return (
     <>
-      <section className="panel col-span-full flex flex-wrap items-center gap-3 px-5 py-4">
-        <h2 className="mr-1 text-sm font-semibold">Active grants</h2>
-        {data.grants.map((grant) => (
-          <StatusBadge key={grant} icon={ShieldCheck} tone="good">
-            {grant}
-          </StatusBadge>
-        ))}
-      </section>
       {queues.map(({ grant, count }, i) => {
         const { Icon, title } = deskTools[grant];
         const route = deskRoute(grant);

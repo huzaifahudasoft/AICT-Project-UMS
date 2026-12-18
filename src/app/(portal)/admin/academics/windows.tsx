@@ -172,7 +172,7 @@ export function ConfigureWindow({
       }}
     >
       <p className="text-sm text-muted">
-        <strong className="text-ink">{term.code}</strong> · Campus time ({term.timezone})
+        <strong className="text-ink">{term.code}</strong> · Campus time
       </p>
       <Field label="Program" error={errors.programId?.message}>
         <select

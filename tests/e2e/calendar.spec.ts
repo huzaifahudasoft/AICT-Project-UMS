@@ -40,9 +40,7 @@ async function quickFill(page: Page, role: keyof typeof roles) {
     })
     .click();
   await expect(page).toHaveURL(`/${role.toLowerCase()}/calendar`);
-  if (role === 'Student' || role === 'Teacher')
-    await expect(page.getByRole('main')).not.toContainText('Asia/Karachi');
-  else await expect(page.getByRole('main')).toContainText('Asia/Karachi');
+  await expect(page.getByRole('main')).not.toContainText('Asia/Karachi');
   await expect(grid(page)).toBeVisible();
 }
 

@@ -50,7 +50,7 @@ namedIndex(courseSchema, { code: 1 }, { unique: true });
 namedIndex(courseSchema, { departmentId: 1, status: 1 });
 
 export const defaultSettings = settingsInput.parse({
-  branding: 'Campus Atlas',
+  branding: 'UMS',
   timezone: campusTimeZone,
   serviceCategories: ['Academic services', 'Student records', 'Facilities'],
   contact: { email: '', phone: '', address: '' },

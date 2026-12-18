@@ -104,7 +104,7 @@ function Chart({
           {children}
         </div>
       )}
-      <div className={showTable ? '' : 'sr-only print:not-sr-only'}>
+      <div className={showTable ? 'max-w-full overflow-x-auto' : 'sr-only print:not-sr-only'}>
         <table className="data-table" aria-label={title}>
           {typeof table === 'function' ? table(showTable) : table}
         </table>

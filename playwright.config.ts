@@ -6,6 +6,7 @@ const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
 export default defineConfig({
   testDir: './tests/e2e',
   forbidOnly: !!process.env.CI,
+  workers: 1, // Browser tests share a seeded database and mutate common fixtures.
   reporter: 'list',
   expect: { timeout: 12_000 },
   use: {

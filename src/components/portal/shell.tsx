@@ -232,7 +232,7 @@ const routes: Record<Role, Route[]> = {
       capability: 'calendar.draft',
     },
     ...staffGrants
-      .filter((grant) => grant !== 'cases.triage')
+      .filter((grant) => grant !== 'cases.triage' && grant !== 'notices.draft')
       .map((grant) => ({
         ...deskTools[grant],
         href: grant === 'calendar.draft' ? '/staff?tool=calendar.draft' : deskRoute(grant),

@@ -107,7 +107,6 @@ export function TeacherDashboard({ data }: { data: View<'TEACHER'> }) {
   const { todayClasses, sections, incompleteAttendanceCount, incompleteAttendance, publication } =
     data;
   const [showAll, setShowAll] = useState(false);
-  const timezone = data.term?.timezone ?? 'Asia/Karachi';
   return (
     <>
       <KpiCard
@@ -116,7 +115,7 @@ export function TeacherDashboard({ data }: { data: View<'TEACHER'> }) {
         value={todayClasses.length}
         href="#today"
       >
-        {timezone}
+        Scheduled today
       </KpiCard>
       <KpiCard
         title="Incomplete attendance"

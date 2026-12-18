@@ -125,7 +125,6 @@ export function Terms({ initial, timezone }: { initial: TermSearch; timezone: st
             cell: (t) => (
               <>
                 <strong>{t.code}</strong>
-                <div className="mt-1 text-xs text-muted">{t.timezone}</div>
               </>
             ),
           },
@@ -162,9 +161,7 @@ export function Terms({ initial, timezone }: { initial: TermSearch; timezone: st
                 Enrollment windows
               </h2>
               <p className="mt-1 text-sm text-muted">
-                {active
-                  ? `${active.code} · ${active.timezone}`
-                  : 'Activate a term to configure registration.'}
+                {active ? active.code : 'Activate a term to configure registration.'}
               </p>
             </div>
             {active && (
@@ -288,7 +285,7 @@ function Details({
     <Dialog title="Term details" close={actions.close} drawer>
       <RecordPage
         title={row.code}
-        subtitle={row.timezone}
+        subtitle={row.code}
         status={<State value={row.status} />}
         overview={
           <div className="grid gap-4 text-sm">
