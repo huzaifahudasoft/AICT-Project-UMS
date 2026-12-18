@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type SyntheticEvent } from 'react';
 import { ConfirmDialog, Dialog } from '@/components/ui/dialog';
-import { EmptyState, ErrorState, LoadingSkeleton, StatusBadge } from '@/components/ui/feedback';
+import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/ui/feedback';
 import { api, messageOf, single } from '@/lib/auth/client';
 import { allPages } from '../options';
 import { useAccount } from '../shell';
@@ -104,25 +104,18 @@ export function Announcements({ choices }: { choices: Choices }) {
           <EmptyState title="No announcements">There are no announcements to show.</EmptyState>
         </div>
       ) : (
-        <div className="grid gap-3">
+        <div className="grid gap-5">
           {rows.map((row) => {
             const canManage =
               user.role === 'ADMIN' ||
               (user.role === 'TEACHER' && row.authorId === user.id && row.audience === 'OFFERING');
             return (
-              <article key={row.id} className="panel min-w-0 space-y-3 p-4">
+              <article key={row.id} className="panel min-w-0 space-y-4 p-6 sm:p-8">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 className="font-semibold wrap-anywhere">{row.title}</h2>
-                  <StatusBadge>{row.status}</StatusBadge>
-                  <StatusBadge>{row.audience}</StatusBadge>
                 </div>
                 <p className="whitespace-pre-wrap wrap-anywhere">{row.body}</p>
-                <p className="text-sm text-muted">
-                  {row.publishedAt
-                    ? `Published ${date(row.publishedAt)}`
-                    : `Created ${date(row.createdAt)}`}
-                  {row.expiresAt ? ` · Expires ${date(row.expiresAt)}` : ''} · Karachi
-                </p>
+                <p className="text-sm text-muted">{date(row.publishedAt ?? row.createdAt)}</p>
                 {canManage && row.status !== 'WITHDRAWN' && (
                   <div className="flex flex-wrap gap-2">
                     {row.status === 'DRAFT' && (

@@ -1,3 +1,4 @@
+import { verifyAvatars } from '@/lib/db/migrations/003_student_avatars';
 import type { ClientSession, mongo, Types } from 'mongoose';
 import { definitions, syncSchema } from '@/lib/db/migrations/001_init_collections_and_indexes';
 import { verifyDefaults } from '@/lib/db/migrations/002_init_counters_and_defaults';
@@ -118,6 +119,7 @@ export async function verifyData(db: mongo.Db, session: ClientSession) {
 export async function verify(db: mongo.Db) {
   await checkHistory(db);
   await syncSchema(db, 'verify');
+  await verifyAvatars(db);
   await withTransaction((session) => verifyData(db, session));
 }
 
@@ -125,6 +127,6 @@ await runCommand(import.meta, async (db) => {
   await verify(db);
   const indexes = definitions.reduce((count, entry) => count + entry.indexes.length, 0);
   console.log(
-    `Verified ${String(definitions.length)} collections, ${String(indexes)} named indexes, rosters, balances and QA privacy.`,
+    `Verified ${String(definitions.length + 1)} collections, ${String(indexes)} named indexes, rosters, balances and QA privacy.`,
   );
 });

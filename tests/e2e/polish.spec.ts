@@ -128,3 +128,31 @@ for (const [role, account] of [
     }
   });
 }
+
+test('student overview and profile support an optional avatar', async ({ page }) => {
+  await signIn(page, 'student02');
+  await expect(page).toHaveURL('/student');
+  const summary = page.getByRole('region', { name: 'Student profile summary' });
+  await expect(summary).toContainText('student02', { ignoreCase: true });
+  await expect(summary.getByLabel('Profile initials')).toBeVisible();
+  await expect(page.getByText('Inprogress Credit')).toBeVisible();
+  await expect(page.locator('#agenda')).toContainText('Today’s Classes');
+  const values = await page.locator('#attendance li button').allTextContents();
+  const numbers = values.map((value) => Number(value.match(/(\d+(?:\.\d+)?)%/)?.[1] ?? Infinity));
+  expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
+  await summary.getByRole('link', { name: 'Edit profile' }).click();
+  await expect(page).toHaveURL('/student/profile');
+  const png = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',
+    'base64',
+  );
+  await page
+    .getByLabel('Upload picture')
+    .setInputFiles({ name: 'portrait.png', mimeType: 'image/png', buffer: png });
+  await expect(page.getByRole('status')).toContainText('Profile picture updated.');
+  await expect(page.getByLabel('Profile picture')).toBeVisible();
+  await page.reload();
+  await expect(page.getByLabel('Profile picture')).toBeVisible();
+  await page.getByRole('button', { name: 'Remove picture' }).click();
+  await expect(page.getByLabel('Profile initials')).toBeVisible();
+});

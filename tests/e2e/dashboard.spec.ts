@@ -79,10 +79,10 @@ test('Student can open dated evidence for the seeded short attendance warning', 
   page,
 }) => {
   await openDashboard(page, 'student02', 'Student');
-  await expect(page.getByText(/60.00% \(3 of 5 present\)/)).toBeVisible();
+  await expect(page.locator('#attendance')).toContainText('60.00%');
   await expect(page.locator('#fees')).toContainText('PKR 25,000');
   await expect(page.locator('#enrollment')).toContainText('Enrollment: Open');
-  await expect(page.locator('#agenda')).toContainText('C-12');
+  await expect(page.locator('#agenda')).toContainText('Today’s Classes');
   await expect(page.locator('#notices')).toContainText('Data Structures lab preparation');
   await responsive(page);
   await page.setViewportSize({ width: 360, height: 800 });
@@ -90,8 +90,13 @@ test('Student can open dated evidence for the seeded short attendance warning', 
   await expect(page.getByRole('link', { name: 'Timetable' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Weekly agenda' })).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await page.getByRole('link', { name: 'View evidence' }).click();
-  await expect(page).toHaveURL('/student/attendance');
+  await page
+    .locator('#attendance')
+    .getByRole('button', { name: /Data Structures/ })
+    .click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.goto('/student/attendance');
   const evidence = page.getByRole('table', { name: 'CS201 meeting history' });
   await expect(evidence.locator('time[datetime]')).toHaveCount(5);
   await expect(evidence.getByText('Absent')).toHaveCount(2);

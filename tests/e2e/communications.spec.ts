@@ -47,7 +47,8 @@ test('announcements and live inbox across roles', async ({ page }) => {
     let article = page.locator('article').filter({ hasText: title });
     await article.getByRole('button', { name: 'Publish', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Publish announcement' }).click();
-    await expect(article).toContainText('PUBLISHED');
+    await expect(article.getByRole('button', { name: 'Publish', exact: true })).toHaveCount(0);
+    await expect(article.getByRole('button', { name: 'Archive' })).toBeVisible();
     await signOut(page);
     await signIn(page, 'teacher.ali', undefined, '/teacher/announcements');
     await page.getByRole('button', { name: 'Create announcement' }).click();
@@ -61,7 +62,8 @@ test('announcements and live inbox across roles', async ({ page }) => {
     article = page.locator('article').filter({ hasText: sectionTitle });
     await article.getByRole('button', { name: 'Publish', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Publish announcement' }).click();
-    await expect(article).toContainText('PUBLISHED');
+    await expect(article.getByRole('button', { name: 'Publish', exact: true })).toHaveCount(0);
+    await expect(article.getByRole('button', { name: 'Archive' })).toBeVisible();
     const records = await db
       .collection('announcements')
       .find({ title: { $in: [title, sectionTitle] } })
@@ -100,6 +102,9 @@ test('announcements and live inbox across roles', async ({ page }) => {
     await signIn(page, 'student01', undefined, '/student/announcements');
     await expect(page.getByText(title)).toBeVisible();
     await expect(page.getByText(sectionTitle)).toBeVisible();
+    const studentCard = page.locator('article').filter({ hasText: title });
+    await expect(studentCard).toContainText('Campus update for everyone');
+    await expect(studentCard).not.toContainText(/PUBLISHED|Expires|Karachi/);
     for (const width of [360, 768, 1440]) {
       await page.setViewportSize({ width, height: 850 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);

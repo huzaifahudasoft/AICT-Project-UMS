@@ -12,6 +12,7 @@ import { StudentDashboard, TeacherDashboard } from './academic';
 import { AdminDashboard, CreateMenu } from './admin';
 import { useAccount } from './shell';
 import { StaffDashboard } from './staff';
+import { StudentProfile } from './student-profile';
 
 export function Dashboard() {
   const { auth, user, termId, info } = useAccount();
@@ -112,7 +113,12 @@ export function Dashboard() {
           <div className="workspace" key={data.term?.id}>
             {data.role === 'ADMIN' && <AdminDashboard data={data} />}
             {data.role === 'TEACHER' && <TeacherDashboard data={data} />}
-            {data.role === 'STUDENT' && <StudentDashboard data={data} />}
+            {data.role === 'STUDENT' && (
+              <>
+                <StudentProfile />
+                <StudentDashboard data={data} />
+              </>
+            )}
             {data.role === 'STAFF' && <StaffDashboard data={data} />}
           </div>
         </>

@@ -1,5 +1,4 @@
 import {
-  ArrowRight,
   BookOpen,
   CalendarCheck,
   CalendarDays,
@@ -11,11 +10,9 @@ import {
   MapPin,
   Megaphone,
   School,
-  TriangleAlert,
   Users,
   Wallet,
 } from 'lucide-react';
-import Link from 'next/link';
 import { useState } from 'react';
 import { Dialog } from '@/components/ui/dialog';
 import { EmptyState, StatusBadge } from '@/components/ui/feedback';
@@ -358,6 +355,10 @@ export function StudentDashboard({ data }: { data: Student }) {
   const [evidence, setEvidence] = useState<string>();
   const { attendance, threshold, nextClass, notices } = data;
   const selected = attendance.find((row) => row.id === evidence);
+  const sortedAttendance = [...attendance].sort(
+    (a, b) =>
+      (a.total ? a.present / a.total : Infinity) - (b.total ? b.present / b.total : Infinity),
+  );
   return (
     <>
       <KpiCard
@@ -374,11 +375,11 @@ export function StudentDashboard({ data }: { data: Student }) {
             {day(nextClass.date)} · {clock(nextClass.startMin)} · {nextClass.room}
           </>
         ) : (
-          'View weekly agenda'
+          'No upcoming class'
         )}
       </KpiCard>
       <KpiCard
-        title="Credit load"
+        title="Inprogress Credit"
         id="enrollment"
         href={data.term ? `/student/enrollment?termId=${data.term.id}` : '/student/enrollment'}
         icon={BookOpen}
@@ -405,35 +406,12 @@ export function StudentDashboard({ data }: { data: Student }) {
       >
         {data.unpaidMinor ? 'Outstanding this term' : 'No outstanding balance'}
       </KpiCard>
-      {attendance
-        .filter((row) => row.belowThreshold)
-        .map((row) => (
-          <div
-            key={row.id}
-            className="relative col-span-full flex flex-wrap items-center gap-3 rounded-xl border border-danger/30 bg-danger/5 px-5 py-4 text-danger"
-          >
-            <TriangleAlert size={23} aria-hidden />
-            <div className="min-w-40 flex-1">
-              <h2 className="font-semibold">Short attendance · {row.code}</h2>
-              <p className="mt-0.5 text-sm">
-                {row.title}: {row.display} ({row.present} of {row.total} present) · Minimum{' '}
-                {threshold}%
-              </p>
-            </div>
-            <Link
-              href="/student/attendance"
-              className="inline-flex min-h-11 items-center gap-2 rounded-lg px-2 text-sm font-semibold after:absolute after:inset-0 hover:underline"
-            >
-              View evidence <ArrowRight size={16} />
-            </Link>
-          </div>
-        ))}
       <Agenda
-        title="Weekly agenda"
+        title="Today’s Classes"
         id="agenda"
-        sessions={data.agenda}
-        caption={`7 days from ${day(data.today)}`}
-        empty="Your published classes and exams for the next seven days will appear here."
+        sessions={data.agenda.filter((item) => item.date === data.today && item.kind === 'CLASS')}
+        caption=""
+        empty="You have no classes scheduled today."
       />
       <section className="panel col-span-full wide:col-span-6" id="attendance">
         <div className="section-head">
@@ -442,7 +420,7 @@ export function StudentDashboard({ data }: { data: Student }) {
         </div>
         {attendance.length ? (
           <ul className="divide-y divide-line">
-            {attendance.map((row) => (
+            {sortedAttendance.map((row) => (
               <li key={row.id}>
                 <button
                   type="button"

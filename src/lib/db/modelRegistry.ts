@@ -78,3 +78,6 @@ export const modelRegistry = collectionNames.map((collectionName) => {
   });
   return { collectionName, model, expectedIndexNames } as const;
 });
+
+// Kept outside the legacy registry so migration 001 and its validators stay unchanged.
+export const avatarCollectionName = 'avatars';
