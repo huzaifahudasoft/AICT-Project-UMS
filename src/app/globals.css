@@ -52,6 +52,56 @@ html[data-theme='dark'] {
   }
 }
 
+html,
+body {
+  overflow-x: clip;
+}
+
+@media screen and (max-width: 639px) {
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+@media screen and (max-width: 639px) {
+  .mobile-bands,
+  .mobile-bands tbody,
+  .mobile-bands tr,
+  .mobile-bands td {
+    display: block;
+    width: 100%;
+  }
+  .mobile-bands thead {
+    display: none;
+  }
+  .mobile-bands tr {
+    padding: 1rem;
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 0.75rem;
+  }
+  .mobile-bands td {
+    padding: 0.25rem 0;
+  }
+  .mobile-bands td:nth-child(-n + 3)::before {
+    display: block;
+    font-size: 0.8125rem;
+    color: var(--muted);
+    margin-bottom: 0.25rem;
+  }
+  .mobile-bands td:nth-child(1)::before {
+    content: 'Minimum %';
+  }
+  .mobile-bands td:nth-child(2)::before {
+    content: 'Grade';
+  }
+  .mobile-bands td:nth-child(3)::before {
+    content: 'Points';
+  }
+}
+
 .term-picker:has(:focus-visible),
 :focus-visible {
   outline: 3px solid var(--action);
@@ -99,6 +149,9 @@ nav[aria-label='Portal'] :focus-visible {
     display: table-header-group !important;
   }
   tr,
+  .dialog-actions > button {
+    @apply w-full sm:w-auto;
+  }
   .panel {
     break-inside: avoid;
   }
@@ -148,7 +201,7 @@ nav[aria-label='Portal'] :focus-visible {
     @apply rounded-lg bg-danger/10 px-4 py-3 text-sm text-danger;
   }
   .dialog-actions {
-    @apply mt-4 flex flex-wrap justify-end gap-3 sm:mt-6;
+    @apply mt-4 flex flex-col-reverse gap-2 sm:mt-6 sm:flex-row sm:flex-wrap sm:justify-end sm:gap-3;
   }
   .panel {
     @apply min-w-0 rounded-xl border border-line bg-surface;

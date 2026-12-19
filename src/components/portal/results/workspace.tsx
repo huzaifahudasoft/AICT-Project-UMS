@@ -46,7 +46,7 @@ function Student() {
   const selected = semester || available[0]?.id || '';
   return (
     <>
-      <label className="mb-5 grid w-fit gap-1 text-sm font-medium print:hidden">
+      <label className="mb-5 grid w-full gap-1 text-sm font-medium sm:w-fit print:hidden">
         Semester
         <select
           className="control min-w-40"

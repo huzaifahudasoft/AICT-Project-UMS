@@ -84,42 +84,33 @@ export function SheetEditor({
         </p>
       </div>
       {meeting.roster.length ? (
-        <div className="overflow-x-auto">
-          <table className="data-table min-w-[500px]" aria-label="Attendance entry grid">
-            <thead>
-              <tr>
-                <th scope="col">Student</th>
-                <th scope="col">Present</th>
-                <th scope="col">Absent</th>
-              </tr>
-            </thead>
-            <tbody>
-              {meeting.roster.map((r) => (
-                <tr key={r.enrollmentId}>
-                  <th scope="row" className="sticky left-0 bg-surface text-left">
-                    {r.fullName}
-                    <span className="block text-xs font-normal text-muted">{r.rollOrEmpId}</span>
-                  </th>
-                  {(['PRESENT', 'ABSENT'] as const).map((status) => (
-                    <td key={status}>
-                      <label className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-2">
-                        <input
-                          type="radio"
-                          name={`attendance-${r.enrollmentId}`}
-                          aria-label={`${status === 'PRESENT' ? 'Present' : 'Absent'} ${r.fullName}`}
-                          checked={values[r.enrollmentId] === status}
-                          onChange={() => {
-                            setValues({ ...values, [r.enrollmentId]: status });
-                          }}
-                        />
-                        {status === 'PRESENT' ? 'Present' : 'Absent'}
-                      </label>
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="grid gap-3" role="group" aria-label="Attendance entry grid">
+          {meeting.roster.map((r) => (
+            <fieldset key={r.enrollmentId} className="min-w-0 rounded-xl border border-line p-4">
+              <legend className="sr-only">{r.fullName}</legend>
+              <p className="font-semibold wrap-anywhere">{r.fullName}</p>
+              <p className="mb-3 text-sm text-muted wrap-anywhere">{r.rollOrEmpId}</p>
+              <div className="grid grid-cols-2 gap-2">
+                {(['PRESENT', 'ABSENT'] as const).map((status) => (
+                  <label
+                    key={status}
+                    className={`flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border px-2 text-sm font-semibold ${values[r.enrollmentId] === status ? 'border-action bg-action/10 text-action' : 'border-line'}`}
+                  >
+                    <input
+                      type="radio"
+                      name={`attendance-${r.enrollmentId}`}
+                      aria-label={`${status === 'PRESENT' ? 'Present' : 'Absent'} ${r.fullName}`}
+                      checked={values[r.enrollmentId] === status}
+                      onChange={() => {
+                        setValues({ ...values, [r.enrollmentId]: status });
+                      }}
+                    />
+                    {status === 'PRESENT' ? 'Present' : 'Absent'}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          ))}
         </div>
       ) : (
         <EmptyState title="No eligible students">
@@ -141,9 +132,9 @@ export function SheetEditor({
           </Field>
         </div>
       )}
-      <div className="mt-4">
+      <div className="sticky bottom-0 z-10 mt-4 -mx-4 border-t border-line bg-surface/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0">
         <button
-          className="primary"
+          className="primary w-full sm:w-auto"
           type="button"
           disabled={!meeting.roster.length || unmarked > 0 || (correction && !reason.trim())}
           onClick={() => {

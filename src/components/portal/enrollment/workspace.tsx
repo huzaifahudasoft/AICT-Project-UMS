@@ -60,7 +60,7 @@ export function EnrollmentWorkspace() {
       </section>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h2 className="subheading">Enrolled courses</h2>
-        <label className="grid gap-1 text-sm font-medium">
+        <label className="grid w-full gap-1 text-sm font-medium sm:w-auto">
           Semester
           <select
             className="control min-w-40"

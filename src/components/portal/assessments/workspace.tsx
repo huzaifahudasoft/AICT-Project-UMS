@@ -438,11 +438,50 @@ function Editor({
               {missing} missing cells · {errors} invalid cells. Blank means not entered; zero is a
               score.
             </p>
+            <div className="grid gap-4 md:hidden">
+              {initial.rows.map((row) => (
+                <article
+                  key={row.enrollmentId}
+                  className="min-w-0 rounded-xl border border-line p-4"
+                >
+                  <h3 className="font-semibold wrap-anywhere">{row.fullName}</h3>
+                  <p className="mb-4 text-sm text-muted wrap-anywhere">{row.rollOrEmpId}</p>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {markItems.map((item) => {
+                      const cell = `${row.enrollmentId}:${item.key}`;
+                      return (
+                        <label key={item.key} className="field">
+                          {item.name}{' '}
+                          <span className="text-xs text-muted">
+                            Max {item.maximum} · {item.weight}%
+                          </span>
+                          <input
+                            aria-label={`${row.fullName} ${item.name}`}
+                            aria-invalid={invalid(values[cell] ?? '', item.maximum)}
+                            className="control"
+                            type="number"
+                            inputMode="decimal"
+                            min="0"
+                            max={item.maximum}
+                            step="any"
+                            disabled={closed || initial.plan?.status === 'PUBLISHED'}
+                            value={values[cell] ?? ''}
+                            onChange={(event) => {
+                              setValues({ ...values, [cell]: event.target.value });
+                            }}
+                          />
+                        </label>
+                      );
+                    })}
+                  </div>
+                </article>
+              ))}
+            </div>
             <div
               role="region"
               aria-label="Scrollable marks matrix"
               tabIndex={0}
-              className="overflow-x-auto"
+              className="hidden max-w-full overflow-x-auto md:block"
             >
               <table className="data-table" aria-label="Draft marks grid">
                 <thead>
@@ -517,96 +556,98 @@ function Editor({
                 </tbody>
               </table>
             </div>
-            <button
-              className="primary mt-4"
-              type="button"
-              disabled={
-                closed ||
-                initial.plan.status === 'PUBLISHED' ||
-                errors > 0 ||
-                !changed.length ||
-                marksSave.isPending
-              }
-              onClick={() => {
-                marksSave.mutate();
-              }}
-            >
-              {mode === 'results' ? 'Save Draft' : 'Save draft marks'}
-            </button>
-            {mode === 'results' && (
-              <>
-                <button
-                  className="secondary mt-4 ml-3"
-                  type="button"
-                  disabled={
-                    closed ||
-                    initial.plan.status === 'PUBLISHED' ||
-                    publishing.isPending ||
-                    marksSave.isPending
-                  }
-                  onClick={() => {
-                    if (missingStudents.length) setWarning(true);
-                    else if (changed.length || errors)
-                      setNotice('Save valid draft marks before publishing.');
-                    else setConfirmation(crypto.randomUUID());
-                  }}
-                >
-                  Publish
-                </button>
-                {warning && (
-                  <Dialog
-                    title="Missing marks"
-                    busy={false}
-                    close={() => {
-                      setWarning(false);
+            <div className="sticky bottom-0 z-20 mt-4 -mx-4 flex flex-col gap-2 border-t border-line bg-surface/95 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:static sm:mx-0 sm:flex-row sm:border-0 sm:bg-transparent sm:p-0">
+              <button
+                className="primary w-full sm:w-auto"
+                type="button"
+                disabled={
+                  closed ||
+                  initial.plan.status === 'PUBLISHED' ||
+                  errors > 0 ||
+                  !changed.length ||
+                  marksSave.isPending
+                }
+                onClick={() => {
+                  marksSave.mutate();
+                }}
+              >
+                {mode === 'results' ? 'Save Draft' : 'Save draft marks'}
+              </button>
+              {mode === 'results' && (
+                <>
+                  <button
+                    className="secondary w-full sm:w-auto"
+                    type="button"
+                    disabled={
+                      closed ||
+                      initial.plan.status === 'PUBLISHED' ||
+                      publishing.isPending ||
+                      marksSave.isPending
+                    }
+                    onClick={() => {
+                      if (missingStudents.length) setWarning(true);
+                      else if (changed.length || errors)
+                        setNotice('Save valid draft marks before publishing.');
+                      else setConfirmation(crypto.randomUUID());
                     }}
                   >
-                    <p>
-                      {missingStudents.length}{' '}
-                      {missingStudents.length === 1 ? 'student has' : 'students have'} missing
-                      marks. All marks must be completed and saved before publishing.
-                    </p>
-                    <ul className="my-4 max-h-64 list-disc space-y-2 overflow-auto pl-5">
-                      {missingStudents.map((row) => (
-                        <li key={row.enrollmentId}>
-                          {row.fullName} · {row.rollOrEmpId}
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="dialog-actions">
-                      <button
-                        type="button"
-                        className="primary"
-                        onClick={() => {
-                          setWarning(false);
-                        }}
-                      >
-                        Go Back &amp; Enter Marks
-                      </button>
-                    </div>
-                  </Dialog>
-                )}
-                {confirmation && (
-                  <ConfirmDialog
-                    title="Publish results"
-                    busy={publishing.isPending}
-                    close={() => {
-                      setConfirmation(null);
-                    }}
-                    confirm={() => {
-                      publishing.mutate(confirmation);
-                    }}
-                  >
-                    <p>Publish official results for every enrolled student?</p>
-                    {publishing.error && (
-                      <p role="alert" className="feedback">
-                        {messageOf(publishing.error)}
+                    Publish
+                  </button>
+                  {warning && (
+                    <Dialog
+                      title="Missing marks"
+                      busy={false}
+                      close={() => {
+                        setWarning(false);
+                      }}
+                    >
+                      <p>
+                        {missingStudents.length}{' '}
+                        {missingStudents.length === 1 ? 'student has' : 'students have'} missing
+                        marks. All marks must be completed and saved before publishing.
                       </p>
-                    )}
-                  </ConfirmDialog>
-                )}
-              </>
-            )}
+                      <ul className="my-4 max-h-64 list-disc space-y-2 overflow-auto pl-5">
+                        {missingStudents.map((row) => (
+                          <li key={row.enrollmentId}>
+                            {row.fullName} · {row.rollOrEmpId}
+                          </li>
+                        ))}
+                      </ul>
+                      <div className="dialog-actions">
+                        <button
+                          type="button"
+                          className="primary"
+                          onClick={() => {
+                            setWarning(false);
+                          }}
+                        >
+                          Go Back &amp; Enter Marks
+                        </button>
+                      </div>
+                    </Dialog>
+                  )}
+                  {confirmation && (
+                    <ConfirmDialog
+                      title="Publish results"
+                      busy={publishing.isPending}
+                      close={() => {
+                        setConfirmation(null);
+                      }}
+                      confirm={() => {
+                        publishing.mutate(confirmation);
+                      }}
+                    >
+                      <p>Publish official results for every enrolled student?</p>
+                      {publishing.error && (
+                        <p role="alert" className="feedback">
+                          {messageOf(publishing.error)}
+                        </p>
+                      )}
+                    </ConfirmDialog>
+                  )}
+                </>
+              )}
+            </div>
             {marksSave.error && (
               <p role="alert" className="feedback mt-3">
                 {messageOf(marksSave.error)}

@@ -57,7 +57,7 @@ export function StudentFinance({ id }: { id?: string | undefined }) {
         ).map(([title, field]) => (
           <div className="panel p-6" key={field}>
             <p className="text-sm text-muted">{title}</p>
-            <strong>{pkr(sum(field))}</strong>
+            <strong className="tabular-nums wrap-anywhere">{pkr(sum(field))}</strong>
           </div>
         ))}
       </div>
@@ -74,7 +74,7 @@ export function StudentFinance({ id }: { id?: string | undefined }) {
               >
                 <div>
                   <Link
-                    className="text-link font-semibold"
+                    className="text-link inline-flex items-center font-semibold wrap-anywhere"
                     href={`/student/finance/invoices/${row.id}`}
                   >
                     {row.voucherNo}

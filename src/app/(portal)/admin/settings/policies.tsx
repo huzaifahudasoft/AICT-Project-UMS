@@ -276,7 +276,10 @@ function Revision({
               'Check the highlighted grade bands.'}
           </p>
         )}
-        <table className="w-full table-fixed text-left text-sm" aria-label="Grade bands">
+        <table
+          className="mobile-bands w-full table-fixed text-left text-sm"
+          aria-label="Grade bands"
+        >
           <thead className="text-xs text-muted">
             <tr>
               <th scope="col" className="w-[34%]">

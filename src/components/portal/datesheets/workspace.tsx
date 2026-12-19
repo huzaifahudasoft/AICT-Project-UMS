@@ -67,7 +67,7 @@ export function DateSheets() {
   return (
     <div className="space-y-6 wrap-anywhere">
       <h1 className="heading">DateSheet</h1>
-      <label className="grid w-fit gap-1 text-sm font-medium">
+      <label className="grid w-full gap-1 text-sm font-medium sm:w-fit">
         Semester
         <select
           className="control min-w-48"
@@ -95,6 +95,7 @@ export function DateSheets() {
             <input
               key={term}
               type="file"
+              className="min-h-11 w-full min-w-0 max-w-full text-base"
               accept="application/pdf,image/png,image/jpeg"
               disabled={busy}
               onChange={(event) => {
@@ -105,7 +106,7 @@ export function DateSheets() {
           <p className="text-sm text-muted">PDF, PNG or JPEG · up to 8 MB</p>
           <button
             type="button"
-            className="primary"
+            className="primary w-full sm:w-auto"
             disabled={!file || busy || !term}
             onClick={() => void action('PUT')}
           >
@@ -130,7 +131,7 @@ export function DateSheets() {
             {current.contentType} · {(current.sizeBytes / 1024).toFixed(1)} KB · Uploaded{' '}
             {new Date(current.uploadedAt).toLocaleDateString('en-GB', { timeZone: 'UTC' })}
           </p>
-          <div className="flex flex-wrap gap-3">
+          <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
             <a className="primary" href={`/api/v1/datesheets/${term}/download`}>
               Download DateSheet
             </a>

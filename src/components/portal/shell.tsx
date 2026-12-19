@@ -250,7 +250,7 @@ function Navigation({
   toggle?: () => void;
   expanded?: boolean;
 }) {
-  const { user, termId } = useAccount();
+  const { user, termId, auth } = useAccount();
   const path = usePathname();
   const query = useSearchParams();
   const home = homes[user.role];
@@ -350,10 +350,16 @@ function Navigation({
           <p className={`nav-label mb-0 ${text}`}>Account</p>
         </div>
         <Link
-          href={`${home}?view=profile${term ? `&${term}` : ''}`}
+          href={
+            user.role === 'STUDENT'
+              ? '/student/profile'
+              : `${home}?view=profile${term ? `&${term}` : ''}`
+          }
           className={item}
           title="My profile"
-          aria-current={current === '?view=profile' ? 'page' : undefined}
+          aria-current={
+            current === '?view=profile' || current === '/student/profile' ? 'page' : undefined
+          }
           onClick={() => close?.()}
         >
           <UserRound size={19} />
@@ -369,6 +375,17 @@ function Navigation({
           <span className={text}>Change password</span>
         </Link>
       </div>
+      {close && !toggle && (
+        <button
+          type="button"
+          className="nav-item mx-3 mb-3 md:hidden"
+          onClick={() => {
+            void signOut(auth);
+          }}
+        >
+          <LogOut size={19} /> Sign out
+        </button>
+      )}
       <div
         aria-hidden="true"
         className={`campus-illustration mx-4 mb-6 h-24 bg-[#6292ae] ${compact ? 'md:max-wide:hidden' : ''}`}
@@ -412,7 +429,7 @@ function Header() {
   }
   return (
     <>
-      <header className="flex h-16 items-center justify-between border-b border-line bg-surface px-2 md:gap-2 md:px-5 lg:gap-4 wide:px-8 print:hidden">
+      <header className="flex min-h-16 items-center justify-between border-b border-line bg-surface pt-[env(safe-area-inset-top)] pr-[max(0.5rem,env(safe-area-inset-right))] pl-[max(0.5rem,env(safe-area-inset-left))] md:gap-2 md:px-5 lg:gap-4 wide:px-8 print:hidden">
         <button
           type="button"
           className="icon-button md:hidden"
@@ -425,7 +442,10 @@ function Header() {
         <dialog
           aria-label="Menu"
           ref={drawer}
-          className="m-0 h-dvh max-h-none w-[272px] bg-transparent backdrop:bg-[#071c30]/55"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) drawer.current?.close();
+          }}
+          className="m-0 h-dvh max-h-none w-[min(85vw,320px)] max-w-[85vw] bg-transparent pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] backdrop:bg-[#071c30]/55"
         >
           <Navigation close={() => drawer.current?.close()} />
         </dialog>
@@ -433,7 +453,7 @@ function Header() {
           <Landmark className="hidden shrink-0 text-action md:block" size={20} aria-hidden />
           <span
             title={info.institution === 'Campus Atlas' ? 'UMS' : info.institution}
-            className="line-clamp-2 wrap-anywhere md:truncate"
+            className="min-w-0 truncate"
           >
             {info.institution === 'Campus Atlas' ? 'UMS' : info.institution}
           </span>
@@ -511,7 +531,7 @@ function Header() {
         <Link
           href={`${home}?view=profile${termId ? `&termId=${termId}` : ''}`}
           aria-label="View my profile"
-          className="flex min-h-11 min-w-11 items-center justify-center gap-3 rounded-lg hover:text-action"
+          className="hidden min-h-11 min-w-11 items-center justify-center gap-3 rounded-lg hover:text-action md:flex"
         >
           <Avatar name={user.fullName} />
           <span className="hidden max-w-48 text-sm font-semibold lg:block">
@@ -520,7 +540,7 @@ function Header() {
           </span>
         </Link>
         <button
-          className="icon-button"
+          className="icon-button hidden md:inline-flex"
           title="Sign out"
           aria-label="Sign out"
           onClick={() => {

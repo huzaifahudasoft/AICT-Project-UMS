@@ -194,7 +194,7 @@ export function LoginForm({
             <strong className="font-semibold">Demo Quick Fill</strong>{' '}
             <span className="text-muted wrap-anywhere">(Password: {password})</span>
           </h2>
-          <div className="mt-3 grid grid-cols-2 gap-1.5 min-[350px]:grid-cols-4">
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
             {demos.map(([role, name]) => (
               <button
                 key={role}

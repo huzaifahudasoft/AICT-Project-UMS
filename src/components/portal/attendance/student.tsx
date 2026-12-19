@@ -50,7 +50,7 @@ export function StudentAttendance() {
                 className="panel group"
                 aria-label={`${course.courseCode} attendance`}
               >
-                <summary className="cursor-pointer list-none p-5 sm:p-6 [&::-webkit-details-marker]:hidden">
+                <summary className="min-h-12 cursor-pointer list-none p-4 sm:p-6 [&::-webkit-details-marker]:hidden">
                   <span className="flex flex-wrap items-center justify-between gap-3">
                     <span className="font-semibold">{course.courseTitle}</span>
                     <span className="flex items-center gap-2 text-sm font-semibold">
@@ -79,7 +79,7 @@ export function StudentAttendance() {
                     />
                   </span>
                 </summary>
-                <div className="border-t border-line p-5 sm:p-6">
+                <div className="border-t border-line p-3 sm:p-6">
                   <p className="text-sm font-semibold text-action">Class</p>
                   <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-2">
                     {(
@@ -105,7 +105,7 @@ export function StudentAttendance() {
                   {course.history.length ? (
                     <div className="mt-6 overflow-x-auto">
                       <table
-                        className="data-table w-full"
+                        className="data-table w-full text-xs [&_th]:!px-1 [&_td]:!px-1 sm:text-sm sm:[&_th]:!px-4 sm:[&_td]:!px-4"
                         aria-label={`${course.courseCode} meeting history`}
                       >
                         <thead>

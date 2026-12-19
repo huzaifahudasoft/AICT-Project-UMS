@@ -1,7 +1,9 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { preferredTheme } from '@/lib/auth/pages';
 import '@fontsource-variable/inter';
 import './globals.css';
+
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover' };
 
 export const metadata: Metadata = {
   title: { default: 'UMS | University Management System', template: '%s · UMS' },

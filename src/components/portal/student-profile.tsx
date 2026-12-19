@@ -1,7 +1,6 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { useAccount } from './shell';
 
@@ -59,10 +58,10 @@ export function StudentProfile({ editing = false }: { editing?: boolean }) {
     }
   }
   return (
-    <section className="panel col-span-full p-6 sm:p-8" aria-label="Student profile summary">
-      <div className="flex flex-wrap items-center gap-5">
+    <section className="panel col-span-full p-4 sm:p-8" aria-label="Student profile summary">
+      <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-5">
         <div
-          className="grid size-20 shrink-0 place-items-center overflow-hidden rounded-full bg-action/10 text-xl font-bold text-action"
+          className="grid size-16 sm:size-20 shrink-0 place-items-center overflow-hidden rounded-full bg-action/10 text-xl font-bold text-action"
           aria-label={url ? 'Profile picture' : 'Profile initials'}
         >
           {url /* Blob URLs are created only from the authenticated image response. */ ? (
@@ -74,17 +73,14 @@ export function StudentProfile({ editing = false }: { editing?: boolean }) {
         </div>
         <div className="min-w-0 flex-1 space-y-1">
           <h2 className="subheading wrap-anywhere">{user.fullName}</h2>
-          <p className="text-sm text-muted">Roll No · {user.rollOrEmpId}</p>
-          <p className="text-sm text-muted">{info.program ?? 'Program not assigned'}</p>
+          <p className="text-sm text-muted wrap-anywhere">Roll No · {user.rollOrEmpId}</p>
+          <p className="text-sm text-muted wrap-anywhere">
+            {info.program ?? 'Program not assigned'}
+          </p>
         </div>
-        {!editing && (
-          <Link href="/student/profile" className="text-link text-sm font-semibold">
-            Edit profile
-          </Link>
-        )}
       </div>
       {editing && (
-        <div className="mt-6 flex flex-wrap items-center gap-3">
+        <div className="mt-6 flex flex-col items-stretch gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           <label className="secondary cursor-pointer">
             Upload picture
             <input

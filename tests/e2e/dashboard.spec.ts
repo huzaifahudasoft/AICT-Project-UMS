@@ -212,7 +212,11 @@ test('Admin quick-create gives new Staff contact guidance but no delegated queue
   await form.getByRole('button', { name: 'Create user' }).click();
   const initial = await form.locator('code').innerText();
   await form.getByRole('button', { name: 'Done' }).click();
-  await page.getByRole('button', { name: 'Sign out' }).click();
+  await page.getByRole('button', { name: 'Open menu' }).click();
+  await page
+    .getByRole('dialog', { name: 'Menu' })
+    .getByRole('button', { name: 'Sign out' })
+    .click();
   await expect(page).toHaveURL('/login');
   await signIn(page, id, initial);
   const replacement = `Aa1!${randomUUID()}`;

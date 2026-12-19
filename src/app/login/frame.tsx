@@ -13,7 +13,7 @@ export async function Frame({
   csrfToken?: string;
 }) {
   return (
-    <div className="relative grid min-h-svh grid-rows-[auto_1fr] bg-surface md:grid-cols-[1fr_minmax(420px,1fr)] md:grid-rows-1">
+    <div className="relative grid min-h-dvh grid-rows-[auto_1fr] bg-surface md:grid-cols-[1fr_minmax(420px,1fr)] md:grid-rows-1">
       <div className="flex flex-col bg-[#0d2f3f]">
         <div className="flex h-[72px] items-center px-4 sm:px-8 md:h-[clamp(110px,16svh,160px)] md:px-[8%]">
           <Brand />
@@ -37,7 +37,7 @@ export async function Frame({
           auth={csrfToken ? { csrfToken } : undefined}
         />
       </div>
-      <div className="flex min-w-0 flex-col px-6 sm:px-10 lg:px-16">
+      <div className="flex min-w-0 flex-col px-4 sm:px-10 lg:px-16">
         <main
           id="main"
           className="mx-auto flex w-full max-w-[408px] flex-1 flex-col justify-center pt-8 pb-9 md:pt-24 md:pb-12"

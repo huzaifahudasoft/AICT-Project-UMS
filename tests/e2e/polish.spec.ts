@@ -147,7 +147,11 @@ test('student overview and profile support an optional avatar', async ({ page })
   const values = await page.locator('#attendance li button').allTextContents();
   const numbers = values.map((value) => Number(value.match(/(\d+(?:\.\d+)?)%/)?.[1] ?? Infinity));
   expect(numbers).toEqual([...numbers].sort((a, b) => a - b));
-  await summary.getByRole('link', { name: 'Edit profile' }).click();
+  await expect(summary.getByRole('link', { name: 'Edit profile' })).toHaveCount(0);
+  await page
+    .getByRole('navigation', { name: 'Portal' })
+    .getByRole('link', { name: 'My profile' })
+    .click();
   await expect(page).toHaveURL('/student/profile');
   const png = Buffer.from(
     'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=',

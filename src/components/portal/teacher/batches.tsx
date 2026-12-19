@@ -57,7 +57,7 @@ export function BatchSelector({ area }: { area: 'attendance' | 'assessments' | '
         </div>
       ) : (
         <>
-          <label className="grid max-w-md gap-2 text-sm font-medium">
+          <label className="grid w-full max-w-md gap-2 text-sm font-medium">
             Course
             <select
               className="control"
