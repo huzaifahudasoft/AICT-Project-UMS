@@ -4,7 +4,7 @@ import { mongo, type ClientSession } from 'mongoose';
 import { withTransaction } from '@/lib/db/transaction';
 import { AppError } from '@/lib/http/errors';
 import { idempotentCreate } from '@/lib/http/idempotency';
-import { campusTimeZone } from '@/lib/time';
+import { resolveTimeZone } from '@/lib/config/timezone';
 import { lockIdentity } from '@/modules/auth/repo';
 import type { Principal } from '@/modules/auth/service';
 import { editableTerm, lockTerm, offeringTerm } from '@/modules/terms/repo';
@@ -74,7 +74,12 @@ export async function getEligibleOfferings(actor: Principal): Promise<EligibleOf
       currentCredits: 0,
       creditCap: 18,
       offerings: [],
-      window: { status: 'CLOSED', opensAt: null, closesAt: null, timezone: campusTimeZone },
+      window: {
+        status: 'CLOSED',
+        opensAt: null,
+        closesAt: null,
+        timezone: resolveTimeZone(process.env),
+      },
     };
   const state = await repo.registration(student, term);
   const { sections, slots, window } = state;

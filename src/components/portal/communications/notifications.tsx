@@ -6,9 +6,11 @@ import { z } from 'zod';
 import { EmptyState, ErrorState, LoadingSkeleton, StatusBadge } from '@/components/ui/feedback';
 import { api, messageOf, single } from '@/lib/auth/client';
 import { useAccount } from '../shell';
+import { timeZoneLabel, useTimeZone } from '@/lib/time/context';
 import { date, inbox } from './types';
 export function Notifications() {
   const { user, auth } = useAccount();
+  const timeZone = useTimeZone();
   const cache = useQueryClient();
   const [unread, setUnread] = useState(false);
   const [page, setPage] = useState(1);
@@ -118,7 +120,9 @@ export function Notifications() {
               >
                 <div>
                   <h2 className="font-semibold">{n.title}</h2>
-                  <p className="text-sm text-muted">{date(n.createdAt)} · Karachi</p>
+                  <p className="text-sm text-muted">
+                    {date(n.createdAt, timeZone)} · {timeZoneLabel(timeZone)}
+                  </p>
                   <StatusBadge>{n.readAt ? 'Read' : 'Unread'}</StatusBadge>
                 </div>
                 <div className="flex flex-wrap gap-2">

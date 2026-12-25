@@ -5,7 +5,7 @@ import { maxCsvRows, stringifySafeCsv } from '@/lib/csv';
 import { models as db } from '@/lib/db/modelRegistry';
 import { allocateInstallmentsFifo, calculateAttendancePercentage } from '@/lib/decimal';
 import { AppError } from '@/lib/http/errors';
-import { campusToUtc, parseCampusDate, utcToCampus } from '@/lib/time';
+import { campusToUtc, parseCampusDate, utcToCampus } from '@/lib/time/server';
 import type { Principal } from '@/modules/auth/service';
 import { reportKind, reportQuery } from './dto';
 import { requireReport } from './policy';

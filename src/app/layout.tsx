@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { preferredTheme } from '@/lib/auth/pages';
+import { resolveTimeZone } from '@/lib/config/timezone';
+import { TimeZoneProvider } from '@/lib/time/context';
 import '@fontsource-variable/inter';
 import './globals.css';
 
@@ -21,7 +23,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         >
           Skip to content
         </a>
-        {children}
+        <TimeZoneProvider value={resolveTimeZone(process.env)}>{children}</TimeZoneProvider>
       </body>
     </html>
   );

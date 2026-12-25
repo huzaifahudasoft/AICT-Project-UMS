@@ -9,16 +9,17 @@ import { Field, FormActions, Saved } from '@/components/ui/form';
 import { api, messageOf, single, RequestError } from '@/lib/auth/client';
 import { allPages } from '../options';
 import { useAccount } from '../shell';
+import { useTimeZone } from '@/lib/time/context';
 import { caseRow } from './types';
 type Choice = { id: string; name: string };
 type Assignee = Choice & { departmentId: string };
 const states = ['PENDING', 'REVIEW', 'FORWARDED', 'NEEDS_INFO', 'APPROVED', 'REJECTED'];
 const types = ['WITHDRAWAL', 'INFO_CORRECTION', 'GENERAL', 'COMPLAINT'];
-const date = (value: string) =>
+const date = (value: string, timeZone: string) =>
   new Intl.DateTimeFormat('en-PK', {
     dateStyle: 'medium',
     timeStyle: 'short',
-    timeZone: 'Asia/Karachi',
+    timeZone,
   }).format(new Date(value));
 export function CasesWorkspace({
   id,
@@ -30,6 +31,7 @@ export function CasesWorkspace({
   departments: Choice[];
 }) {
   const { user, auth } = useAccount();
+  const timeZone = useTimeZone();
   const cache = useQueryClient();
   const student = user.role === 'STUDENT';
   const admin = user.role === 'ADMIN';
@@ -164,7 +166,8 @@ export function CasesWorkspace({
             </div>
             <p>{row.details}</p>
             <p className="text-sm text-muted">
-              {row.type} · Created {date(row.createdAt)} · Updated {date(row.updatedAt)}
+              {row.type} · Created {date(row.createdAt, timeZone)} · Updated{' '}
+              {date(row.updatedAt, timeZone)}
             </p>
             {row.enrollmentId && <p>Withdrawal enrollment: {row.enrollmentId}</p>}
             {row.changes && (
@@ -187,7 +190,7 @@ export function CasesWorkspace({
                     {e.visibility}
                   </StatusBadge>
                   <span className="text-xs text-muted">
-                    {e.stage} · {date(e.createdAt)}
+                    {e.stage} · {date(e.createdAt, timeZone)}
                   </span>
                 </div>
                 <p className="mt-2 whitespace-pre-wrap">{e.text}</p>
@@ -436,7 +439,8 @@ export function CasesWorkspace({
                       <StatusBadge>{r.status}</StatusBadge>
                     </div>
                     <p className="mt-1 text-sm text-muted">
-                      {r.type} · Created {date(r.createdAt)} · Updated {date(r.updatedAt)}
+                      {r.type} · Created {date(r.createdAt, timeZone)} · Updated{' '}
+                      {date(r.updatedAt, timeZone)}
                     </p>
                   </li>
                 ))}

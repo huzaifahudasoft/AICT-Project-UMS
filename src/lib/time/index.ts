@@ -74,3 +74,17 @@ export function intervalsOverlap(
   assertTimeRange(startB, endB);
   return startA < endB && startB < endA;
 }
+
+export function localDateTime(instant: string, timeZone: string) {
+  return Temporal.Instant.from(instant)
+    .toZonedDateTimeISO(timeZone)
+    .toPlainDateTime()
+    .toString({ smallestUnit: 'minute' });
+}
+
+export function localDateTimeToUtc(value: string, timeZone: string) {
+  return new Date(
+    Temporal.PlainDateTime.from(value).toZonedDateTime(timeZone, { disambiguation: 'reject' })
+      .epochMilliseconds,
+  ).toISOString();
+}

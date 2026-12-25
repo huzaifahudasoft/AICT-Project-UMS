@@ -6,7 +6,7 @@ export type OwnAttendanceScope = Readonly<{
 
 import { calculateAttendancePercentage } from '@/lib/decimal';
 import { AppError } from '@/lib/http/errors';
-import { isoWeekday, utcToCampus } from '@/lib/time';
+import { isoWeekday, utcToCampus } from '@/lib/time/server';
 import type { Principal } from '@/modules/auth/service';
 import type { SaveMeetingRequest } from './dto';
 

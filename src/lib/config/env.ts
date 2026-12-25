@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { ConnectionString } from 'mongodb-connection-string-url';
 import { z } from 'zod';
+import { resolveTimeZone } from './timezone';
 
 export const logLevels = ['debug', 'info', 'warn', 'error'] as const;
 
@@ -34,16 +35,7 @@ const schema = z
       z.email().toLowerCase().optional(),
     ),
     LOG_LEVEL: z.enum(logLevels).default('info'),
-    TZ: z
-      .string()
-      .default('Asia/Karachi')
-      .refine((timeZone) => {
-        try {
-          return Boolean(new Intl.DateTimeFormat('en', { timeZone }).resolvedOptions().timeZone);
-        } catch {
-          return false;
-        }
-      }),
+    TZ: z.string(),
   })
   .refine((env) => env.APP_ENV !== 'production' || !env.DEMO_MODE, { path: ['DEMO_MODE'] })
   .refine((env) => env.APP_ENV !== 'production' || Boolean(env.BOOTSTRAP_ADMIN_EMAIL), {
@@ -53,7 +45,7 @@ const schema = z
 export type ServerEnv = Readonly<z.infer<typeof schema>>;
 
 export function parseEnv(source: Record<string, string | undefined>): ServerEnv {
-  const result = schema.safeParse(source);
+  const result = schema.safeParse({ ...source, TZ: resolveTimeZone(source) });
   if (!result.success) {
     const fields = result.error.issues.map((issue) => issue.path.join('.'));
     throw new Error(`Invalid server configuration: ${fields.join(', ')}`);

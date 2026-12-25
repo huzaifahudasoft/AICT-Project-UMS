@@ -9,6 +9,8 @@ import { EmptyState, ErrorState, LoadingSkeleton, StatusBadge } from '@/componen
 import { api, messageOf, single } from '@/lib/auth/client';
 import { allPages } from '../options';
 import { useAccount } from '../shell';
+import { timeZoneLabel, useTimeZone } from '@/lib/time/context';
+import { localDateTime, localDateTimeToUtc } from '@/lib/time';
 
 const question = z.object({ key: z.string(), label: z.string() });
 const formSchema = z.object({
@@ -37,15 +39,12 @@ const summarySchema = z.object({
 });
 type Form = z.infer<typeof formSchema>;
 type Choice = { id: string; label: string; termId: string };
-const date = (value: string) =>
+const date = (value: string, timeZone: string) =>
   new Intl.DateTimeFormat('en-PK', {
     dateStyle: 'medium',
     timeStyle: 'short',
-    timeZone: 'Asia/Karachi',
+    timeZone,
   }).format(new Date(value));
-const local = (value: string) =>
-  new Date(new Date(value).getTime() + 5 * 3600000).toISOString().slice(0, 16);
-const utc = (value: string) => new Date(`${value}:00+05:00`).toISOString();
 
 export function QaWorkspace({
   id,
@@ -57,6 +56,7 @@ export function QaWorkspace({
   terms: { id: string; label: string }[];
 }) {
   const { user, auth } = useAccount();
+  const timeZone = useTimeZone();
   const cache = useQueryClient();
   const student = user.role === 'STUDENT';
   const admin = user.role === 'ADMIN';
@@ -203,7 +203,8 @@ export function QaWorkspace({
                   </Link>
                 </h2>
                 <p className="text-sm text-muted">
-                  {r.termCode} · {date(r.opensAt)} – {date(r.closesAt)} (Karachi)
+                  {r.termCode} · {date(r.opensAt, timeZone)} – {date(r.closesAt, timeZone)} (
+                  {timeZoneLabel(timeZone)})
                 </p>
                 <div className="flex flex-wrap gap-2">
                   <StatusBadge>{r.status}</StatusBadge>
@@ -249,7 +250,8 @@ export function QaWorkspace({
             {row.courseCode} · {row.courseTitle} · {row.section}
           </h1>
           <p className="text-muted">
-            {row.termCode} · {date(row.opensAt)} – {date(row.closesAt)} (Karachi)
+            {row.termCode} · {date(row.opensAt, timeZone)} – {date(row.closesAt, timeZone)} (
+            {timeZoneLabel(timeZone)})
           </p>
           <StatusBadge>{row.status}</StatusBadge>
         </div>
@@ -418,9 +420,10 @@ function Editor({
   saved: () => void;
 }) {
   const { auth } = useAccount();
+  const timeZone = useTimeZone();
   const [offering, setOffering] = useState(row?.offeringId ?? '');
-  const [opens, setOpens] = useState(row ? local(row.opensAt) : '');
-  const [closes, setCloses] = useState(row ? local(row.closesAt) : '');
+  const [opens, setOpens] = useState(row ? localDateTime(row.opensAt, timeZone) : '');
+  const [closes, setCloses] = useState(row ? localDateTime(row.closesAt, timeZone) : '');
   const [minimum, setMinimum] = useState(row?.minimum ?? 5);
   const [questions, setQuestions] = useState(row?.questions ?? [{ key: '', label: '' }]);
   const [validation, setValidation] = useState('');
@@ -435,8 +438,8 @@ function Editor({
           ...(row && { version: row.version }),
           body: {
             ...(!row && { offeringId: offering }),
-            opensAt: utc(opens),
-            closesAt: utc(closes),
+            opensAt: localDateTimeToUtc(opens, timeZone),
+            closesAt: localDateTimeToUtc(closes, timeZone),
             minimum,
             questions,
           },
@@ -489,7 +492,7 @@ function Editor({
           </label>
         )}
         <label className="block">
-          Opens at (Karachi)
+          Opens at ({timeZoneLabel(timeZone)})
           <input
             className="control"
             type="datetime-local"
@@ -501,7 +504,7 @@ function Editor({
           />
         </label>
         <label className="block">
-          Closes at (Karachi)
+          Closes at ({timeZoneLabel(timeZone)})
           <input
             className="control"
             type="datetime-local"

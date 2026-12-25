@@ -3,6 +3,7 @@ import { CalendarDays, Clock3, FileText, Search, Users } from 'lucide-react';
 import { useState } from 'react';
 import { EmptyState, StatusBadge } from '@/components/ui/feedback';
 import { campusTimeZone } from '@/lib/time';
+import { useTimeZone } from '@/lib/time/context';
 import type {
   BlockingReason,
   EligibleSection,
@@ -244,6 +245,7 @@ export function MyEnrollments({
   rows: OwnEnrollment[];
   withdraw?: (row: OwnEnrollment) => void;
 }) {
+  const timeZone = useTimeZone();
   if (!rows.length)
     return (
       <EmptyState title="No enrollments this term">
@@ -260,7 +262,8 @@ export function MyEnrollments({
           <div>
             <Course row={row} />
             <p className="mt-2 text-xs text-muted">
-              {row.termCode} · <time dateTime={row.enrolledAt}>{timestamp(row.enrolledAt)}</time>
+              {row.termCode} ·{' '}
+              <time dateTime={row.enrolledAt}>{timestamp(row.enrolledAt, timeZone)}</time>
             </p>
           </div>
           <ScheduleSummary slots={row.schedule} />

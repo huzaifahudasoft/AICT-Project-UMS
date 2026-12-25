@@ -6,10 +6,13 @@ import { EmptyState, ErrorState, LoadingSkeleton } from '@/components/ui/feedbac
 import { api, messageOf, single } from '@/lib/auth/client';
 import { allPages } from '../options';
 import { useAccount } from '../shell';
+import { timeZoneLabel, useTimeZone } from '@/lib/time/context';
+import { localDateTime, localDateTimeToUtc } from '@/lib/time';
 import { date, notice, type Notice } from './types';
 type Choices = Record<'OFFERING' | 'DEPARTMENT' | 'PROGRAM', { id: string; label: string }[]>;
 export function Announcements({ choices }: { choices: Choices }) {
   const { user, auth } = useAccount();
+  const timeZone = useTimeZone();
   const cache = useQueryClient();
   const author = user.role === 'ADMIN' || user.role === 'TEACHER';
   const [status, setStatus] = useState('');
@@ -115,7 +118,9 @@ export function Announcements({ choices }: { choices: Choices }) {
                   <h2 className="font-semibold wrap-anywhere">{row.title}</h2>
                 </div>
                 <p className="whitespace-pre-wrap wrap-anywhere">{row.body}</p>
-                <p className="text-sm text-muted">{date(row.publishedAt ?? row.createdAt)}</p>
+                <p className="text-sm text-muted">
+                  {date(row.publishedAt ?? row.createdAt, timeZone)}
+                </p>
                 {canManage && row.status !== 'WITHDRAWN' && (
                   <div className="flex flex-wrap gap-2">
                     {row.status === 'DRAFT' && (
@@ -201,6 +206,7 @@ function Editor({
   saved: () => void;
 }) {
   const { user, auth } = useAccount();
+  const timeZone = useTimeZone();
   const [title, setTitle] = useState(row?.title ?? '');
   const [body, setBody] = useState(row?.body ?? '');
   const [audience, setAudience] = useState(
@@ -209,9 +215,7 @@ function Editor({
   const [target, setTarget] = useState(row?.targetId ?? '');
   const [role, setRole] = useState(row?.targetRole ?? 'STUDENT');
   const [expires, setExpires] = useState(
-    row?.expiresAt
-      ? new Date(new Date(row.expiresAt).getTime() + 5 * 3600_000).toISOString().slice(0, 16)
-      : '',
+    row?.expiresAt ? localDateTime(row.expiresAt, timeZone) : '',
   );
   const action = useMutation({
     mutationFn: async () =>
@@ -225,7 +229,7 @@ function Editor({
           audience,
           targetId: ['DEPARTMENT', 'PROGRAM', 'OFFERING'].includes(audience) ? target : null,
           targetRole: audience === 'ROLE' ? role : null,
-          expiresAt: expires ? new Date(`${expires}:00+05:00`).toISOString() : null,
+          expiresAt: expires ? localDateTimeToUtc(expires, timeZone) : null,
         },
       }),
     onSuccess: saved,
@@ -325,7 +329,7 @@ function Editor({
           </label>
         )}
         <label className="block">
-          Expires at (Karachi, optional)
+          Expires at ({timeZoneLabel(timeZone)}, optional)
           <input
             type="datetime-local"
             className="control"
