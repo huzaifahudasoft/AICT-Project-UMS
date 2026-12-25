@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 170" fill="none" stroke="black" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <g id="window">
+      <path d="M0 21V5a5 5 0 0 1 10 0v16Zm5-21v21M0 7h10M-2 21h14"/>
+    </g>
+    <g id="tree">
+      <path d="M0 0v-40m0 26 8-9m-8 1-7-8"/>
+      <path d="M0-8C-22-8-14-35-5-49Q0-57 5-49C14-35 22-8 0-8Z"/>
+    </g>
+    <g id="column">
+      <path d="M0 0h14v4H0zm2 4v39h10V4m-7 2v34m4 0V6M0 43h14v4H0z"/>
+    </g>
+    <g id="wing">
+      <path d="M71 148V97h76M66 97v-5h78M68 92l16-18h64m-64 0h60v18M72 101h78M70 144h80m-83 4h83v5H67zM94 74v-6h11v6m-12-6h13"/>
+      <path opacity=".45" d="M77 89h63m-59-5h59m-54-5h54"/>
+      <use href="#window" x="78" y="112"/>
+      <use href="#window" x="98" y="112"/>
+      <use href="#window" x="118" y="112"/>
+      <use href="#tree" x="49" y="153"/>
+      <use href="#tree" transform="translate(23 153) scale(.65)"/>
+      <path d="M136 91h12v62h-12zm-4 0h20v-6h-20zM136 85V71m12 14V71m-16 0 10-11 10 11z"/>
+      <use href="#column" x="156" y="97"/>
+      <use href="#column" x="180" y="97"/>
+    </g>
+  </defs>
+  <use href="#wing"/>
+  <use href="#wing" transform="translate(420) scale(-1 1)"/>
+  <path d="M210 26V7c7 6 13 0 22 4v12c-8-5-16 2-22-4"/>
+  <path d="M184 52a26 26 0 0 1 52 0m-46 0c0-15 9-26 20-26s20 11 20 26m-29 0c0-15 4-26 9-26s9 11 9 26M180 52h60v5h-60zM184 57v13m52 0V57"/>
+  <path d="M149 91l61-33 61 33zm7 0h108m-95-5 41-22 41 22zM148 91h124v6H148z"/>
+  <circle cx="210" cy="77" r="5.5"/>
+  <path d="M210 74v3l2 1m-54 66h104v5H158zM151 149h118v5H151zM144 154h132v5H144zM200 144v-24a10 10 0 1 1 20 0v24m-20-22h20m-10 0v22"/>
+  <path d="M6 154h132m144 0h132M56 159h69m170 0h69M23 164h21m332 0h21"/>
+  <g opacity=".7">
+    <path d="M65 44q6-1 10 5 2-8 10-9m8-9q5 0 8 4 3-6 8-6m210 18q6 0 9 5 3-7 10-7"/>
+    <path d="M23 76h36m-31 0a7 7 0 0 1 8-5 9 9 0 0 1 17 5m296-4h44m-36 0a11 11 0 0 1 21-6 8 8 0 0 1 10 6"/>
+  </g>
+</svg>

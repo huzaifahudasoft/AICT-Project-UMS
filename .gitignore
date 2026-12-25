@@ -1,0 +1,33 @@
+# Dependencies and generated Next.js/TypeScript output
+node_modules/
+.next/
+out/
+dist/
+build/
+next-env.d.ts
+*.tsbuildinfo
+
+# Local configuration, keys and operational data
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+.secrets/
+.mongodb/
+.vercel/
+
+# Tests, browser sessions, logs and local caches
+coverage/
+.vite/
+.vitest/
+playwright-report/
+playwright/.auth/
+playwright/.cache/
+test-results/
+blob-report/
+*.log
+.eslintcache
+.cache/
+.DS_Store
