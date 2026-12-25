@@ -1,3 +1,4 @@
+import { useTimeZone } from '@/lib/time/context';
 import {
   BookOpen,
   CalendarCheck,
@@ -36,7 +37,7 @@ function day(date: string, year = false) {
 }
 function stamp(when: string, timezone?: string) {
   return new Date(when).toLocaleString('en-GB', {
-    timeZone: timezone ?? 'Asia/Karachi',
+    timeZone: timezone,
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -259,6 +260,7 @@ const windows = {
   UNSCHEDULED: 'Not scheduled',
 };
 function WindowStatus({ data }: { data: Student }) {
+  const timeZone = useTimeZone();
   const { status, opensAt, closesAt } = data.enrollmentWindow;
   const when = status === 'UPCOMING' ? opensAt : closesAt;
   return (
@@ -270,7 +272,7 @@ function WindowStatus({ data }: { data: Student }) {
       {when && (
         <time dateTime={when} className="text-xs">
           {status === 'OPEN' ? 'Closes' : status === 'CLOSED' ? 'Closed' : 'Opens'}{' '}
-          {stamp(when, data.term?.timezone)}
+          {stamp(when, data.term?.timezone ?? timeZone)}
         </time>
       )}
     </div>
@@ -351,6 +353,7 @@ function Evidence({
 }
 
 export function StudentDashboard({ data }: { data: Student }) {
+  const timeZone = useTimeZone();
   const [evidence, setEvidence] = useState<string>();
   const { attendance, threshold, nextClass, notices } = data;
   const selected = attendance.find((row) => row.id === evidence);
@@ -467,7 +470,7 @@ export function StudentDashboard({ data }: { data: Student }) {
                 <div className="flex flex-wrap justify-between gap-2">
                   <h3 className="font-semibold">{n.title}</h3>
                   <time dateTime={n.publishedAt} className="text-xs text-muted">
-                    {stamp(n.publishedAt, data.term?.timezone)}
+                    {stamp(n.publishedAt, data.term?.timezone ?? timeZone)}
                   </time>
                 </div>
                 <p className="mt-2 whitespace-pre-wrap text-muted">{n.body}</p>

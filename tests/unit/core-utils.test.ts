@@ -17,8 +17,11 @@ import {
   expandWeeklySlots,
   intervalsOverlap,
   isoWeekday,
+  localDateTime,
+  localDateTimeToUtc,
   utcToCampus,
 } from '@/lib/time';
+import { campusToUtc as serverToUtc, utcToCampus as serverToCampus } from '@/lib/time/server';
 
 describe('academic calculations', () => {
   it('reproduces the SRS marks, credit-weighted GPA and cumulative GPA', () => {
@@ -179,9 +182,37 @@ describe('HTTP, configuration and diagnostics', () => {
       { SESSION_SECRET: '' },
       { APP_ORIGIN: 'https://campus.example.test/path' },
       { MONGODB_URI: 'invalid' },
-      { TZ: 'Invalid/Zone' },
     ]) {
       expect(() => parseEnv({ ...env, ...invalid })).toThrow('Invalid server configuration');
+    }
+  });
+
+  it('resolves APP_TZ, TZ and invalid runtime values safely', () => {
+    expect(parseEnv({ ...env, APP_TZ: 'America/New_York', TZ: 'Asia/Karachi' }).TZ).toBe(
+      'America/New_York',
+    );
+    expect(parseEnv({ ...env, APP_TZ: 'bad', TZ: 'Europe/London' }).TZ).toBe('Europe/London');
+    expect(parseEnv({ ...env, APP_TZ: '', TZ: 'Asia/Karachi' }).TZ).toBe('Asia/Karachi');
+    expect(parseEnv({ ...env, TZ: ':UTC' }).TZ).toBe('Asia/Karachi');
+    expect(parseEnv({ ...env, TZ: 'Invalid/Zone' }).TZ).toBe('Asia/Karachi');
+    expect(parseEnv({ ...env, TZ: '+05:00' }).TZ).toBe('Asia/Karachi');
+    expect(parseEnv({ ...env, TZ: 'UTC' }).TZ).toBe('UTC');
+  });
+
+  it('uses the resolved server zone while honoring explicit term zones', () => {
+    vi.stubEnv('APP_TZ', 'America/New_York');
+    vi.stubEnv('TZ', ':UTC');
+    try {
+      expect(serverToCampus('2026-07-01T02:00:00Z').date).toBe('2026-06-30');
+      expect(serverToCampus('2026-07-01T02:00:00Z', 'Asia/Karachi').date).toBe('2026-07-01');
+      expect(serverToUtc('2026-07-01', 0).toISOString()).toBe('2026-07-01T04:00:00.000Z');
+      expect(localDateTime('2026-07-01T04:00:00Z', 'America/New_York')).toBe('2026-07-01T00:00');
+      expect(localDateTimeToUtc('2026-07-01T00:00', 'America/New_York')).toBe(
+        '2026-07-01T04:00:00.000Z',
+      );
+      expect(() => localDateTimeToUtc('2026-03-08T02:30', 'America/New_York')).toThrow();
+    } finally {
+      vi.unstubAllEnvs();
     }
   });
 

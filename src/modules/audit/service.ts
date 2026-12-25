@@ -1,6 +1,6 @@
 import 'server-only';
 import { z } from 'zod';
-import { campusToUtc, parseCampusDate } from '@/lib/time';
+import { campusToUtc, parseCampusDate } from '@/lib/time/server';
 import type { Principal } from '@/modules/auth/service';
 import { auditSearch } from './dto';
 import { redactSensitive, requireAudit } from './policy';

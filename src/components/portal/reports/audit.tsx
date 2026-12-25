@@ -6,6 +6,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { EmptyState, ErrorState, LoadingSkeleton, StatusBadge } from '@/components/ui/feedback';
 import { api } from '@/lib/auth/client';
 import { useAccount } from '../shell';
+import { timeZoneLabel, useTimeZone } from '@/lib/time/context';
 const rowSchema = z.object({
   id: z.string(),
   actorId: z.string().nullable(),
@@ -22,14 +23,15 @@ const response = z.object({
   meta: z.object({ total: z.number(), page: z.number(), pageSize: z.number() }),
 });
 type Row = z.infer<typeof rowSchema>;
-const formatDate = (s: string) =>
+const formatDate = (s: string, timeZone: string) =>
   new Intl.DateTimeFormat('en-PK', {
     dateStyle: 'medium',
     timeStyle: 'short',
-    timeZone: 'Asia/Karachi',
+    timeZone,
   }).format(new Date(s));
 export function AuditView() {
   const { user, auth } = useAccount();
+  const timeZone = useTimeZone();
   const [fields, setFields] = useState({
     actorId: '',
     action: '',
@@ -70,8 +72,8 @@ export function AuditView() {
             ['action', 'Action'],
             ['entityType', 'Entity type'],
             ['entityId', 'Entity ID'],
-            ['from', 'From (Karachi)'],
-            ['to', 'To (Karachi)'],
+            ['from', `From (${timeZoneLabel(timeZone)})`],
+            ['to', `To (${timeZoneLabel(timeZone)})`],
           ] as const
         ).map(([key, name]) => (
           <label key={key}>
@@ -129,7 +131,7 @@ export function AuditView() {
               <article className="panel min-w-0 space-y-3 p-6" key={row.id}>
                 <div className="flex flex-wrap items-center gap-2">
                   <StatusBadge>{row.action}</StatusBadge>
-                  <span className="text-sm text-muted">{formatDate(row.createdAt)}</span>
+                  <span className="text-sm text-muted">{formatDate(row.createdAt, timeZone)}</span>
                 </div>
                 <p className="text-sm wrap-anywhere">
                   Actor: {row.actorId ?? 'System'} · {row.entityType} · {row.entityId}
@@ -176,7 +178,7 @@ export function AuditView() {
           }}
         >
           <p className="text-sm wrap-anywhere">
-            {formatDate(selected.createdAt)} · {selected.action} · {selected.entityType} ·{' '}
+            {formatDate(selected.createdAt, timeZone)} · {selected.action} · {selected.entityType} ·{' '}
             {selected.entityId}
           </p>
           <pre className="mt-3 max-h-[50dvh] overflow-auto rounded bg-canvas p-3 text-xs whitespace-pre-wrap wrap-anywhere">

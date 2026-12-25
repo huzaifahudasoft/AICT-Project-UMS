@@ -5,7 +5,7 @@ import { z } from 'zod';
 import { calculateAttendancePercentage } from '@/lib/decimal';
 import { withTransaction } from '@/lib/db/transaction';
 import { AppError } from '@/lib/http/errors';
-import { utcToCampus } from '@/lib/time';
+import { utcToCampus } from '@/lib/time/server';
 import { lockIdentity } from '@/modules/auth/repo';
 import type { Principal } from '@/modules/auth/service';
 import { editableTerm, lockTerm, offeringTerm } from '@/modules/terms/repo';

@@ -9,7 +9,7 @@ import {
   roundHalfUp,
 } from '@/lib/decimal';
 import { AppError } from '@/lib/http/errors';
-import { campusToUtc, expandWeeklySlots, parseCampusDate, utcToCampus } from '@/lib/time';
+import { campusToUtc, expandWeeklySlots, parseCampusDate, utcToCampus } from '@/lib/time/server';
 import type { Principal } from '@/modules/auth/service';
 import { windowStatus } from '@/modules/terms/policy';
 import { accountOverview, activeUsersByRole } from '@/modules/users/service';

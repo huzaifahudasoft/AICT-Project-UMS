@@ -13,6 +13,7 @@ x-app: &app
     SESSION_SECRET: ${SESSION_SECRET:-}
     BOOTSTRAP_ADMIN_EMAIL: ${BOOTSTRAP_ADMIN_EMAIL:-}
     LOG_LEVEL: ${LOG_LEVEL:-info}
+    APP_TZ: ${APP_TZ:-}
     TZ: ${TZ:-Asia/Karachi}
 
 services:

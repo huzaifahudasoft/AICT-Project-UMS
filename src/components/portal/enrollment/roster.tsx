@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react';
 import { Dialog } from '@/components/ui/dialog';
 import { EmptyState, ErrorState, LoadingSkeleton, StatusBadge } from '@/components/ui/feedback';
 import { api } from '@/lib/auth/client';
+import { useTimeZone } from '@/lib/time/context';
 import { rosterEntry } from '@/modules/enrollment/dto';
 import { pageOf } from '../options';
 import { useAccount } from '../shell';
@@ -14,6 +15,7 @@ import { timestamp } from './sections';
 const pageSize = 10;
 export function Roster({ offeringId }: { offeringId: string }) {
   const { user, auth, termId } = useAccount();
+  const timeZone = useTimeZone();
   const [search, setSearch] = useState('');
   const [{ page, q }, update] = useState({ page: 1, q: '' });
   useEffect(() => {
@@ -108,7 +110,7 @@ export function Roster({ offeringId }: { offeringId: string }) {
                     <span className="block text-xs font-normal text-muted">{r.rollOrEmpId}</span>
                   </th>
                   <td className="text-xs text-muted max-sm:col-span-full max-sm:row-start-2">
-                    <time dateTime={r.enrolledAt}>{timestamp(r.enrolledAt)}</time>
+                    <time dateTime={r.enrolledAt}>{timestamp(r.enrolledAt, timeZone)}</time>
                   </td>
                   <td className="text-right">
                     {r.status === 'ENROLLED' ? (

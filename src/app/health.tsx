@@ -4,12 +4,9 @@ import { QueryClient, useQuery } from '@tanstack/react-query';
 import { ArrowUpRight, Check, CircleAlert, LoaderCircle, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
 import { healthEnvelope } from '@/lib/http/health';
+import { useTimeZone } from '@/lib/time/context';
 
 const endpoint = '/api/v1/health';
-const campusClock = new Intl.DateTimeFormat('en-GB', {
-  timeZone: 'Asia/Karachi',
-  timeStyle: 'medium',
-});
 
 async function checkHealth(signal: AbortSignal) {
   const response = await fetch(endpoint, { signal, cache: 'no-store' });
@@ -19,6 +16,8 @@ async function checkHealth(signal: AbortSignal) {
 }
 
 export function Health() {
+  const timeZone = useTimeZone();
+  const campusClock = new Intl.DateTimeFormat('en-GB', { timeZone, timeStyle: 'medium' });
   const [client] = useState(() => new QueryClient());
   const { data, dataUpdatedAt, isFetching, isError, refetch } = useQuery(
     {
@@ -71,7 +70,7 @@ export function Health() {
             </h3>
             <p className="mt-1 text-sm text-muted">
               {result
-                ? `Last checked at ${campusClock.format(dataUpdatedAt)} PKT`
+                ? `Last checked at ${campusClock.format(dataUpdatedAt)} ${timeZone === 'Asia/Karachi' ? 'PKT' : timeZone}`
                 : isError
                   ? 'Refresh to try again.'
                   : 'Waiting for a response.'}

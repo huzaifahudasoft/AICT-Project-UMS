@@ -7,6 +7,7 @@ import { Field, Saved } from '@/components/ui/form';
 import { api, messageOf, single } from '@/lib/auth/client';
 import { calculateAttendancePercentage } from '@/lib/decimal';
 import { utcToCampus } from '@/lib/time';
+import { useTimeZone } from '@/lib/time/context';
 import { timetableEntry } from '@/modules/calendar/dto';
 import { clock } from '../calendar/slot';
 import { allPages } from '../options';
@@ -17,12 +18,13 @@ import { createdMeeting, meeting, report, section, type Meeting, type Report } f
 
 export function AttendanceWorkspace({ today, offeringId }: { today: string; offeringId?: string }) {
   const { user, termId } = useAccount();
+  const timeZone = useTimeZone();
   return user.role === 'STUDENT' ? (
     <StudentAttendance />
   ) : (
     <StaffWorkspace
       key={`${termId}-${offeringId ?? ''}`}
-      today={utcToCampus(today).date}
+      today={utcToCampus(today, timeZone).date}
       focusedId={offeringId}
     />
   );

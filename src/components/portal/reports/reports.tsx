@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { EmptyState, ErrorState, LoadingSkeleton, StatusBadge } from '@/components/ui/feedback';
 import { api, single } from '@/lib/auth/client';
 import { useAccount } from '../shell';
+import { timeZoneLabel, useTimeZone } from '@/lib/time/context';
 const names = {
   enrollment: 'Enrollment',
   'attendance-risk': 'Attendance risk',
@@ -31,6 +32,7 @@ const money = (value: number) =>
   `PKR ${Math.floor(value / 100).toLocaleString('en-PK')}.${String(value % 100).padStart(2, '0')}`;
 export function ReportsView({ choices }: { choices: Choices }) {
   const { user, auth } = useAccount();
+  const timeZone = useTimeZone();
   const staff = user.role === 'STAFF';
   const permitted: Kind[] =
     user.role === 'ADMIN'
@@ -213,7 +215,7 @@ export function ReportsView({ choices }: { choices: Choices }) {
           </label>
         )}
         <label>
-          From (Karachi)
+          From ({timeZoneLabel(timeZone)})
           <input
             className="control"
             type="date"
@@ -224,7 +226,7 @@ export function ReportsView({ choices }: { choices: Choices }) {
           />
         </label>
         <label>
-          To (Karachi)
+          To ({timeZoneLabel(timeZone)})
           <input
             className="control"
             type="date"
@@ -259,7 +261,7 @@ export function ReportsView({ choices }: { choices: Choices }) {
               {new Intl.DateTimeFormat('en-PK', {
                 dateStyle: 'medium',
                 timeStyle: 'short',
-                timeZone: 'Asia/Karachi',
+                timeZone,
               }).format(new Date(query.data.generatedAt))}{' '}
             </span>
           </section>

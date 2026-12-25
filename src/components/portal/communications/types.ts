@@ -29,9 +29,9 @@ export const inbox = z.object({
   page: z.number(),
   pageSize: z.number(),
 });
-export const date = (value: string) =>
+export const date = (value: string, timeZone: string) =>
   new Intl.DateTimeFormat('en-PK', {
     dateStyle: 'medium',
     timeStyle: 'short',
-    timeZone: 'Asia/Karachi',
+    timeZone,
   }).format(new Date(value));
