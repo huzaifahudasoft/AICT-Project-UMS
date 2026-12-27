@@ -3,6 +3,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from '
 import { Types, type mongo } from 'mongoose';
 import { z } from 'zod';
 import { hashPassword } from '@/lib/auth/password';
+import { lockIdentity } from '@/modules/auth/repo';
 import type { ServerEnv } from '@/lib/config/env';
 import { demoAccounts, demoPassword, seedDemo, type Account } from '@/lib/db/demo';
 import { policyKey } from '@/lib/db/migrations/002_init_counters_and_defaults';
@@ -80,11 +81,18 @@ async function prepareAccounts(env: ServerEnv) {
 export async function seed(db: mongo.Db, env: ServerEnv, renew: RenewLease) {
   if (env.DEMO_MODE && env.APP_ENV === 'production')
     throw new OperatorError('Demo data is disabled in production.');
-  const { accounts, adminId, initialSecret } = await prepareAccounts(env);
+  const { accounts, adminId: preparedAdminId, initialSecret } = await prepareAccounts(env);
   const createdAdmin = await withTransaction(async (session) => {
     await renew(session);
+    await lockIdentity(null, session);
+    const currentAdmin = await models.users
+      .findOne({ role: 'ADMIN' }, '_id', { session })
+      .sort({ createdAt: 1 })
+      .lean();
+    const adminId = currentAdmin?._id ?? preparedAdminId;
     let created = false;
     for (const account of accounts) {
+      if (account.role === 'ADMIN' && currentAdmin) continue;
       const inserted = await insertOnly(db, session, 'users', { _id: account._id }, account);
       if (account.role === 'ADMIN') created = inserted;
     }
