@@ -30,6 +30,7 @@ const schema = z
       );
     }),
     SESSION_SECRET: z.string().trim().min(32),
+    ADMIN_SETUP_SECRET: z.string().optional(),
     BOOTSTRAP_ADMIN_EMAIL: z.preprocess(
       (email) => (email === '' ? undefined : email),
       z.email().toLowerCase().optional(),
@@ -53,6 +54,7 @@ export function parseEnv(source: Record<string, string | undefined>): ServerEnv 
   return Object.freeze(
     Object.defineProperties(result.data, {
       SESSION_SECRET: { enumerable: false },
+      ADMIN_SETUP_SECRET: { enumerable: false },
       MONGODB_URI: { enumerable: false },
     }),
   );
@@ -62,7 +64,12 @@ let cached: ServerEnv | undefined;
 
 export function containsPrivateConfig(value: string): boolean {
   const secret = cached?.SESSION_SECRET ?? process.env.SESSION_SECRET?.trim();
-  return /mongodb(?:\+srv)?:\/\//i.test(value) || Boolean(secret && value.includes(secret));
+  const setupSecret = cached?.ADMIN_SETUP_SECRET ?? process.env.ADMIN_SETUP_SECRET;
+  return (
+    /mongodb(?:\+srv)?:\/\//i.test(value) ||
+    Boolean(secret && value.includes(secret)) ||
+    Boolean(setupSecret?.trim() && value.includes(setupSecret))
+  );
 }
 
 export function getEnv(): ServerEnv {
